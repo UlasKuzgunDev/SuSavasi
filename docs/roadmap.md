@@ -14,6 +14,7 @@ M0 — Ön üretim
 - [ ] Motora uygun `.gitignore` ve Git LFS kurulumu; 3D asset'ler için LFS depolama ve bant genişliği kotasını kontrol et
 - [ ] CI kurulumu (PR'larda testlerin otomatik çalışması)
 - [ ] Konsepte göre roadmap'i detaylandır
+- [ ] M1 görevlerini kişilere dağıt ve paralel çalışmaya geç
 
 ### M1 — Prototip
 - [ ] Çekirdek döngü oynanabilir halde, placeholder grafiklerle
