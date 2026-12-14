@@ -20,7 +20,11 @@ Alınan her önemli kararı `docs/decisions.md` dosyasına şablona uygun şekil
 Kararlar feature branch'lerinde yazılmaz; aynı anda çalışan oturumlar aynı numarayı kullanıp çakışır. Karar kaydı eklemeden önce ekipten güncel `main`'den bir `docs/<konu>` branch'i açmasını iste, kaydı orada yaz ve hemen merge edilmesini öner. Numara verirken `main`'deki son kaydın numarasını esas al.
 
 ## Ekip çalışması
-Üç kişi aynı anda, ayrı Claude Code oturumlarında çalışıyor. Ayrıntılar `docs/workflow.md` dosyasında.
+Ayrıntılar `docs/workflow.md` dosyasında.
+
+- M0 boyunca ekip tek bir oturumda, birlikte çalışır; konsept, tech stack ve ortak kararlar burada alınır.
+- M0'ın bütün maddeleri tamamlandığında ekibe artık ayrı bilgisayarlarda paralel çalışmaya geçebileceklerini açıkça söyle. Geçmeden önce M1 görevlerini rollere göre kişilere dağıt, kimin hangi branch'te hangi sistemlere dokunacağını yaz ve bu dağılımı `docs/roadmap.md`'ye işle.
+- Paralel çalışmaya geçildikten sonra üç kişi aynı anda, ayrı Claude Code oturumlarında çalışır. Konsepti, tech stack'i veya mimariyi etkileyen yeni bir karar gerekirse bunu tek kişinin oturumunda verme; ekibin birlikte karar vermesini öner.
 
 - Bir göreve başlamadan önce hangi dosyalara dokunacağını söyle. Başka bir ekip üyesinin üzerinde çalıştığı bilinen bir sisteme dokunman gerekiyorsa dur ve sor.
 - Görevleri bir iki günde bitecek büyüklükte tut; büyük işleri ayrı branch'lerde parçalara böl.
