@@ -4,19 +4,121 @@
 Su tabancası, su balonu gibi su tabanlı silahlarla insanların hayatta kalmaya çalıştığı bir oyun
 
 ## Tür ve platform
-- Tür:
+- Tür: Takım tabanlı PvP hayatta kalma / arena shooter (son kalan takım kazanır)
 - 2D / 3D: 3D
 - Platform: PC
-- Oyuncu sayısı / multiplayer modeli: Multiplayer (bkz. decisions.md #1); oyuncu sayısı ve model belirlenecek
+- Kamera: Üçüncü şahıs, omuz üstü
+- Oyuncu sayısı / multiplayer modeli: Her maçta 5 takım. Oyuncu maçtan önce modu seçer:
+  - Solo: 5 takım × 1 oyuncu = 5 oyuncu
+  - İkili: 5 takım × 2 oyuncu = 10 oyuncu
+  - Dörtlü: 5 takım × 4 oyuncu = 20 oyuncu
+- Takımlar renklerle ayrılır.
+- Geliştirme ve ilk yayın sadece Solo modla yapılır. İkili ve Dörtlü, oyuncu sayısı yetince açılır. Kod takım büyüklüğünü baştan değişken olarak destekler.
+
+## Maç yapısı
+- Süre: en az ~15, en fazla 30 dakika.
+- Her takımın base'inde bir **taş** ve bir **depo** vardır. Taş, depoya sürekli su doldurur.
+- **Kazanma koşulu:** Hayatta kalan son takım kazanır.
+- **Yeniden doğma:** Taşı sağlam olan takımın oyuncusu, bekleme süresi bitince kendi base'inde yeniden doğar. Taşı kırılan takım yeniden doğamaz.
+- **Bekleme süresi** (başlangıç değeri, ayar dosyasından değiştirilir): `5 sn + her 5 dakikada +3 sn`, en fazla 20 sn.
+- **Taş kırılınca:** Depoya su eklenmez; depoda kalan suyla idare edilir, sonra haritadan su toplanır.
+- **Maç sonu:**
+  - 25. dakikada "Taşın kırılmasına son 5 dakika" uyarısı verilir.
+  - Sonraki 5 dakikada bütün taşların su üretimi yavaş yavaş azalır.
+  - 30. dakikada bütün taşlar kırılır; artık kimse yeniden doğamaz.
+  - Maçın uzamasını önlemek için bu aşamada oyun alanı merkeze doğru daralır.
+
+## Can, ıslaklık ve hastalık
+- Oyuncunun bir **canı** ve görünür bir **ıslaklık barı** vardır.
+- Su canı doğrudan azaltmaz; isabet ettikçe ıslaklık barını doldurur. Islak karakterde görsel geri bildirim olur (damlalar vb.).
+- Islaklık eşiği geçince **hastalık** başlar ve canı zamanla azaltır (DoT).
+- Oyuncu belirli bir süre ıslanmazsa ıslaklık boşalır, hastalık geçer.
+- Eşik, süreler ve hasar değerleri ayar dosyasında durur.
+
+## Taş hasarı
+- Taşa suyla hasar verilir; taşın bir canı vardır.
+
+## Su
+- Su bir sayıdır (depoda X birim, silah haznesinde Y birim); gerçek sıvı simülasyonu yoktur, görüntü efektlerle verilir.
+- **Doldurma:** Bir depoda etkileşim tuşu basılı tutulunca silahın haznesine su dolar. Su sadece silah haznesine eklenir.
+- **Su çalma:** Aynı mekanik rakip takımın deposunda da çalışır.
+- Haritada base'ler dışında da su kaynakları bulunur.
+- **Sıcak ve soğuk su** (açık soru, değişebilir):
+  - Sadece haritanın ortasındaki özel taşlardan alınır, ortadaki depolarda birikir ve silaha doldurulur.
+  - Soğuk su: vurulan oyuncuyu yavaşlatır, ıslaklık barını daha hızlı doldurur.
+  - Sıcak su: taşa ekstra hasar verir.
+
+## Silahlar
+- İlk yayındaki silahlar (4):
+  - Su tabancası (temel)
+  - Su balonu (temel, el bombası gibi atılır)
+  - Pompalı su tüfeği (yakın mesafe, açılır)
+  - Uzun menzilli tazyikli tabanca / sniper (açılır)
+- Her oyuncu maça temel silahlarla başlar.
+- **Silah yükseltmesi, mağaza ve para birimi yoktur.** İlerleme sadece yeni silah açarak olur; eski silahlar da seçenek olarak kalır.
+- **Silah rafı:** Base'de açılmış silahlar görünür; açılmamış silahlar saydam önizleme olarak durur.
+- **Silah açma:**
+  - Haritanın farklı yerlerinde silah parçaları bulunur (hazne, kabza, doldurma kapağı vb.).
+  - Parçalar ortaktır; hangi takım önce alırsa onundur.
+  - Toplanan parça base'deki önizlemeye yerleştirilir; bütün parçaları tamamlanan silah açılır.
+  - Kullanılan parçanın aynısı haritada rastgele bir yerde yeniden doğar.
+- Açılmış bir silahı takımdaki herkes istediği kadar alabilir. Envanterde her silahtan en fazla 1 tane bulunur.
+- **Ölünce:**
+  - Oyuncu üzerindeki bütün parçaları ve temel silahlar hariç bütün silahlarını düşürür.
+  - Düşen silahı herkes (rakip takım dahil) alıp kendisi ölene kadar kullanabilir.
+  - Yerden alınmış bir silah, onu alan oyuncu ölünce tekrar düşmez.
+
+## Harita
+- Tek harita, 5 base.
+- 5 kat dönme simetrisi: haritanın 1/5'lik bir dilimi tasarlanır, 72° döndürülerek 5 kez kopyalanır. Hiçbir base avantajlı olmaz.
+- Ortada ortak bir merkez vardır; daha değerli kaynaklar (silah parçaları, sıcak/soğuk su) ortaya yakındır.
+- İnşa yoktur.
 
 ## Çekirdek döngü
-[Oyuncu 30 saniyede bir ne yapıyor? 10 dakikada bir? Bir oturumda?]
+- **30 saniyede bir:** Rakiple çatış (ıslat, hastalandır), suyun bitince bir depodan doldur (kendi veya rakibin), parça topla.
+- **Birkaç dakikada bir:** Parçaları base'e getirip yeni silah aç; ortaya gidip sıcak/soğuk su al; rakip taşa baskın yap ya da kendi taşını savun.
+- **Bir maçta:** Silahlanarak güçlen, rakip taşları kır, 25. dakikadan sonra son kalan takım olmak için hayatta kal.
 
 ## Referans oyunlar
-[Hangi oyunlardan ne alıyoruz, neyi farklı yapıyoruz]
+- **Bedwars:** Taş kırılınca yeniden doğamama ve ortadaki değerli kaynaklar alınıyor. Mağaza, kaynak parası ve blok inşası alınmıyor.
+- **LORT:** Görsel referans: renkli, stilize tarzı ve üçüncü şahıs kamerası alınıyor. Oynanışı (PvE co-op roguelite) alınmıyor.
 
 ## Art ve ses yönü
-[Stil, renk paleti, referans görseller]
+- **Tarz:** Stilize, rengarenk, low-poly'ye yakın; düz veya basit dokulu, yumuşak hatlı, abartılı oranlar.
+- **Karakterler:** İnsanı andıran, eksik parçası olmayan sade figürler. Tek karakter modeli; takım rengi materyal/renk değişimiyle verilir.
+- **Su:** Parlak, yarı saydam camgöbeği. Hiçbir takım rengi suyla karışacak tonda seçilmez.
+- **Takım renkleri:** Beyaz, Pembe, Yeşil, Kırmızı, Sarı. Renk körlüğü için her takımın renginin yanında bir sembolü de olur.
+- **Üretim:** Asset'lerin çoğu yapay zeka araçlarıyla üretilir ve Blender'da temizlenir. Akış, promptlar ve lisans kaydı: `docs/assets.md`.
+- **Ses ve müzik:** Ekibin üyeliği olan ses üreten yapay zeka aracıyla üretilir; beğenilmezse değiştirilebilir.
+
+## Milestone'lara göre özellikler
+- **M1 — Prototip** (soru: su silahlarıyla oyuncularla savaşmak ve taş kırmak iyi hissettiriyor mu?):
+  - Greybox harita
+  - 2 oyuncu
+  - Su tabancası
+  - Islaklık/hastalık/can
+  - Taş + depo + su doldurma
+  - Yeniden doğma
+  - Taş kırma
+- **M2 ve sonrası:**
+  - Silah parçaları ve silah rafı
+  - Diğer silahlar
+  - Silah düşürme
+  - Su çalma
+  - Sıcak/soğuk su
+  - Maç sonu ve daralan alan
+  - 5 takımlı tam harita
+  - İkili/Dörtlü modlar (yayından sonra)
 
 ## Kapsam dışı
-[Bilinçli olarak YAPMAYACAĞIMIZ şeyler. Scope büyümesini engellemek için bu liste önemli.]
+- Gerçek sıvı simülasyonu
+- Blok inşası / yıkılabilir yapılar
+- Mağaza, para birimi, silah yükseltmesi
+- Yayında birden fazla harita
+- İlk yayında İkili ve Dörtlü modlar
+
+## Açık sorular
+- Sıcak/soğuk su sistemi kesin değil.
+- Yapay zekayla 3D üretim akışı henüz denenmedi; M1'deki deneyden sonra netleşecek.
+- Kırmızı ile pembenin ve beyaz takımın uzaktan ayırt edilebildiği playtest'te kontrol edilecek.
+- Haritada base dışı su kaynaklarının yeri ve miktarı.

@@ -14,6 +14,70 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 
 ---
 
+### #10 — Görsel tarz ve yapay zekayla asset üretim akışı
+- Tarih: 2026-12-15
+- Durum: Kabul edildi
+- Bağlam: Asset'lerin çoğu yapay zekayla üretilecek; ekipte 3D deneyimi az. Görsel referans LORT.
+- Karar: Stilize, rengarenk, low-poly'ye yakın tarz. İnsanı andıran sade figürler, tek karakter modeli, takım rengi materyalle. Akış: stil rehberi → görselden 3D'ye yapay zeka aracı → Blender'da temizlik → otomatik rig ve hazır animasyonlar. Su efektleri motor içinde parçacık ve shader'la yapılır. Her asset'in kaynağı ve lisansı `docs/assets.md`'de kaydedilir. Ses ve müzik ekibin üyeliği olan ses yapay zekasıyla üretilir.
+- Alternatifler: Gerçekçi tarz (yapay zeka modellerindeki geometri ve doku kusurları gerçekçi tarzda göze battığı için reddedildi); tam insan karakterler (animasyon ve model yükü yüzünden reddedildi); takım başına ayrı model (gereksiz iş, reddedildi).
+- Sonuçları: Akış henüz denenmedi; M1'de bir karakter ve bir silahla süre sınırlı bir deney yapılır. Public repo yüzünden ticari kullanıma ve yeniden dağıtıma izin vermeyen araçların çıktısı kullanılamaz.
+
+### #9 — Üçüncü şahıs kamera
+- Tarih: 2026-12-15
+- Durum: Kabul edildi
+- Bağlam: Islaklık görselinin oyuncuya görünmesi ve LORT benzeri his isteniyor.
+- Karar: Omuz üstü üçüncü şahıs kamera.
+- Alternatifler: Birinci şahıs (nişan almak daha kolay ama oyuncu kendi ıslanmasını göremiyor; ekip üçüncü şahsı seçti).
+- Sonuçları: Karakter modeli ve animasyonları her an görünür, kalite yükü artar. Mermi silahtan çıkar ama nişan kameradan alınır; aradaki farkı sunucu çözüp doğrular. Duvar arkasını görme avantajı tasarımda ele alınmalı.
+
+### #8 — Özelliklerin milestone'lara bölünmesi
+- Tarih: 2026-12-15
+- Durum: Kabul edildi
+- Bağlam: Konsept tartışmasında birçok sistem eklendi (hastalık, silah parçaları, su çalma, sıcak/soğuk su, daralan alan). Hepsini ilk prototipte yapmak M1'i aylarca uzatır.
+- Karar: M1 sadece çekirdek savaşı içerir: greybox harita, 2 oyuncu, su tabancası, ıslaklık/hastalık/can, taş + depo + doldurma, yeniden doğma, taş kırma. Diğer sistemler M2 ve sonrasına bırakılır. Dağılım GDD'de tutulur.
+- Alternatifler: Bütün sistemleri M1'de yapmak (eğlenceli olup olmadığı test edilmeden aylarca iş yapılacağı için reddedildi).
+- Sonuçları: M1 sonunda ilerleme sistemi (silah açma) olmadan sadece savaş hissi test edilebilir.
+
+### #7 — Su bir sayı olarak modellenir, sıvı simülasyonu yok
+- Tarih: 2026-12-15
+- Durum: Kabul edildi
+- Bağlam: Oyunun merkezinde su var; gerçek sıvı simülasyonu çekici ama pahalı.
+- Karar: Su depoda ve silah haznesinde bir sayı olarak tutulur. Görüntüsü parçacık ve shader efektleriyle verilir.
+- Alternatifler: Gerçek sıvı simülasyonu (işlemci maliyeti çok yüksek, sunucu otoriter mimaride 20 oyuncuya senkronize etmek ekibin kapasitesini aştığı için reddedildi).
+- Sonuçları: Su yerde birikmez, akmaz; suyun fiziksel davranışı sadece görseldir.
+
+### #6 — Tek harita, 5 kat dönme simetrisi
+- Tarih: 2026-12-15
+- Durum: Kabul edildi
+- Bağlam: 5 takımlı haritada hiçbir base'in diğerlerinden avantajlı olmaması gerekiyor.
+- Karar: Yayında tek harita olur. Haritanın 1/5'lik bir dilimi tasarlanır ve 72° döndürülerek 5 kez kopyalanır; ortada ortak bir merkez bulunur.
+- Alternatifler: Serbest tasarlanmış asimetrik harita (dengelemesi zor olduğu için reddedildi); birden fazla harita (kapsam yüzünden yayın sonrasına bırakıldı).
+- Sonuçları: Asset ve denge işi tek dilim üzerinde yapılır. Harita görsel olarak tekrarlı görünebilir; dilimlere takım rengine göre farklılık verilebilir.
+
+### #5 — İlerleme sadece silah parçalarıyla; mağaza, para ve yükseltme yok
+- Tarih: 2026-12-15
+- Durum: Kabul edildi
+- Bağlam: Maç içinde güçlenme hissi istendi.
+- Karar: Haritada ortak silah parçaları bulunur; parçalar base'deki silah rafına yerleştirilerek takım için yeni silah açılır. Kullanılan parça haritada rastgele bir yerde yeniden doğar. Ölen oyuncu parçalarını ve temel silahlar hariç bütün silahlarını düşürür; düşen silah herkes tarafından alınabilir, yerden alınan silah tekrar düşmez.
+- Alternatifler: Bedwars tarzı kaynak parasıyla çalışan mağaza; silah yükseltme seviyeleri (basınç, hazne, pompa). İkisi de ekip tarafından reddedildi; ilerleme yeni silah açmakla sınırlı tutuldu.
+- Sonuçları: Para ve ekonomi sistemi yazılmaz. Parça doğma noktaları ve düşen silahlar sunucuda takip edilir.
+
+### #4 — Can, ıslaklık ve hastalık sistemi
+- Tarih: 2026-12-15
+- Durum: Kabul edildi
+- Bağlam: Su temalı bir oyunda suyun doğrudan can azaltması temaya uymuyor.
+- Karar: Su ıslaklık barını doldurur; eşik geçilince hastalık başlar ve canı zamanla azaltır. Bir süre ıslanmayan oyuncunun hastalığı geçer. Islaklık barı ve ıslak karakter görünür olur. Tüm değerler ayar dosyasında tutulur.
+- Alternatifler: Suyun canı doğrudan azaltması (ekibin tasarımıyla uyuşmadığı için reddedildi).
+- Sonuçları: Hasar dolaylı olduğu için oyuncunun vurduğunu hissetmesi zorlaşabilir; güçlü görsel ve ses geri bildirimi şart. Öldürme süresi playtest'te ayarlanacak.
+
+### #3 — Maç yapısı ve modlar
+- Tarih: 2026-12-15
+- Durum: Kabul edildi
+- Bağlam: Oyuncu sayısı ve multiplayer modeli belirlenmemişti (bkz. #1). 20 oyunculu maçlar yeni bir oyunda eşleştirme sırasının dolmaması riskini taşıyor.
+- Karar: Her maçta 5 takım olur; Solo (5 oyuncu), İkili (10) ve Dörtlü (20) modlar vardır. Geliştirme ve ilk yayın sadece Solo modla yapılır, kod takım büyüklüğünü değişken olarak destekler. Her takımın taşı ve deposu olur; taş sağlamken bekleme süresi sonunda yeniden doğulur, taş kırılınca doğulmaz. Son kalan takım kazanır. 25. dakikada uyarı verilir, taşların su üretimi azalır, 30. dakikada bütün taşlar kırılır ve alan daralır.
+- Alternatifler: Sadece 20 oyunculu maç (eşleştirme sırasının dolmaması ve 3 kişiyle test edilememesi yüzünden reddedildi); üç modu birden yayında açmak (az oyuncuyu üç sıraya böleceği için ertelendi).
+- Sonuçları: Sunucu en fazla 20 oyuncuyu kaldıracak şekilde tasarlanır ama ilk hedef 5 oyuncudur. Maç süresi 30 dakikayla sınırlıdır.
+
 ### #2 — Geliştirme yöntemi: vibe coding, netcode için insan onayı
 - Tarih: 2026-12-14
 - Durum: Kabul edildi
