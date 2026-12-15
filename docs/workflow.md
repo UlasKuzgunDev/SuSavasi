@@ -54,6 +54,20 @@ Repo public; içine giren her şeyi, sonradan silinse bile git geçmişinde herk
 ### Linux notları
 - Unity Linux'ta resmi olarak yalnızca Ubuntu ve RHEL'i destekler. Arch ve Flatpak Unity Hub çalışıyor ama resmi destek dışında; editörde açıklanamayan bir hata olursa ilk şüpheli budur.
 - Flatpak Hub'da Unity ayarları ve lisans `~/.var/app/com.unity.UnityHub/config/unity3d/` altında durur.
+- Flatpak Hub kullanıyorsanız Unity'yi komut satırından (batchmode) doğrudan çalıştırmayın; lisansı göremez ve `No valid Unity Editor license found` hatasıyla (çıkış kodu 198) kapanır. Flatpak'in içinden çalıştırın:
+  ```bash
+  flatpak run --command=$HOME/Unity/Hub/Editor/6000.7.0f1/Editor/Unity com.unity.UnityHub \
+    -batchmode -nographics -quit -projectPath <repo>/Game -logFile - > <gecici-klasor>/unity.log 2>&1
+  ```
+  - Flatpak'in kendine ait bir `/tmp`'si var; `-logFile /tmp/...` ile yazılan log dışarıdan görünmez. Logu `-logFile -` ile ekrana yazdırıp dosyaya yönlendirin. `-testResults` gibi dosya çıktıları için ev dizininizde, repo dışında bir klasör kullanın.
+  - Log'daki `Access token is unavailable` ve `Failed to handshake` satırları zararsızdır; Unity ikinci lisans kanalına bağlanıp devam eder. Lisansın alındığını `Product: Unity Personal` satırından anlarsınız.
+- Linux Dedicated Server modülü kuruluysa Unity her açılışta Linux IL2CPP araç zinciri paketlerini (`com.unity.toolchain.linux-x86_64-linux`, `com.unity.sdk.linux-*`, ~365 MB) `Game/Packages/manifest.json`'a kendiliğinden ekler. Bu paketleri commit'lemeyin: araç zinciri paketi bilgisayarın işletim sistemine özeldir ve diğer ekip üyelerinin projesinde gereksiz indirme ve sürekli değişen bir `manifest.json`'a yol açar. Otomatik eklemeyi kapatmak için bir kez çalıştırın:
+  ```bash
+  flatpak override --user --env=UNITY_DISABLE_LINUX_AUTO_TOOLCHAIN_INSTALLATION=1 com.unity.UnityHub
+  ```
+  - Bu değişken Unity'nin dokümanında değil, Linux derleme modülünün kodunda geçiyor; Unity sürümü yükseltilince hâlâ çalıştığını kontrol edin.
+  - Flatpak kullanmıyorsanız aynı değişkeni kabuk profilinizde (`~/.zshrc`, `~/.bashrc`) `export` edin.
+  - IL2CPP ile Linux derlemesi gerekirse (şu an Mono kullanıyoruz) bu paketler gerekir; o zaman ekipçe karar verilir.
 
 ## Asset'ler
 - Görsel, ses ve model dosyaları Git LFS ile takip edilir.
