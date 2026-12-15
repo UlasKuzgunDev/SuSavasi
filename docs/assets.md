@@ -26,16 +26,21 @@ Görsel tarz ve kararlar için bkz. `gdd.md` (Art ve ses yönü) ve `decisions.m
 ## Promptlar
 Yapay zeka araçları İngilizce promptlarla genelde daha iyi çalışır. Sonucu beğenmezsen tarz kelimelerini değil, sadece tarif edilen objeyi değiştir; böylece bütün asset'ler aynı tarzda kalır.
 
-### 1. Stil rehberi
-```
-Art style guide sheet for a stylized low-poly 3D third-person multiplayer game about water gun battles. Bright, saturated, cheerful colors, simple flat shading with soft gradients, chunky rounded shapes, slightly exaggerated proportions, toy-like feel. Layout on a clean white background with labeled sections: a color palette row; five team color swatches (white, pink, green, red, yellow); water shown as bright translucent cyan with white highlights; one sample character; one sample toy water pistol; one glowing magical stone crystal; sample environment props (rocks, a small tree, a wooden crate, a water tank).
-```
+Rehberin ilk hali fazla parlak ve yapmacık bulundu (v1). Aşağıdaki promptlar v2: mat yüzey, kontrollü renk, parlama yok. Başka oyunların ekran görüntülerini referans görsel olarak verme; tarzı kopyalamış oluruz.
 
-### 2. Karakter
+### 1. Stil rehberi (v2)
 ```
-Character concept for a stylized low-poly 3D game. Simplified humanoid figure, not a realistic human: rounded head with simple dot eyes and no other facial details, chunky torso, short sturdy arms and legs, mitten-like hands with a separate thumb, all limbs present. Wearing a simple tank top and shorts in plain light gray, sneakers. A-pose, front view, full body, orthographic, plain white background, flat even lighting, no shadows, no props, game asset concept.
+Art direction sheet for a 3D third-person multiplayer game about water gun battles. Stylized low-poly 3D with clean flat-shaded faces, matte surfaces, soft diffuse lighting, subtle ambient occlusion, no glossy shine, no specular highlights. Colorful but slightly muted, natural color harmony, not neon, not oversaturated. Hand-crafted indie game look, grounded and readable, simple shapes. No logo, no title text, no mascot, no exaggerated facial expressions. Plain light gray background with small section labels: a color palette row; five team color swatches (white, pink, green, red, yellow), each with a thin dark outline; water as translucent light cyan; one character (simple mannequin-like humanoid with a round head and dot eyes, wearing a visor cap and a small water tank backpack); one toy water pistol; one water crystal on a rock base; one water tank; environment props (rocks, a small tree, a wooden crate).
 ```
-Yan ve arka görünüş gerekirse sonuna şunu ekle: `character turnaround sheet showing front, side and back views, same character, same pose`
+Hâlâ yapmacık gelirse sona şunlardan birini ekleyip dene:
+- `looks like a handmade clay diorama`
+- `soft pastel palette, calm afternoon light`
+
+### 2. Karakter (v2)
+```
+3D character model sheet for a stylized low-poly game. Simple mannequin-like humanoid, not a realistic human: large round head with two small black dot eyes and no other facial features, sturdy torso, short arms and legs, mitten-like hands with a separate thumb, all limbs present. Wearing a plain light gray tank top, light gray shorts, light gray sneakers, a light gray visor cap, and a small translucent cyan water tank worn as a backpack with two light gray straps. A-pose with arms clearly separated from the body at 45 degrees, legs slightly apart, hands not touching the body. Turnaround showing front, side and back views of the same character in the same pose. Matte surfaces, soft even lighting, no shadows, no glossy highlights, plain white background, orthographic view, game asset concept.
+```
+Açık gri bölümler (tişört, şapka, askılar) motor içinde takım rengine boyanacak.
 
 ### 3. Su tabancası
 ```
@@ -43,20 +48,35 @@ Stylized low-poly toy water pistol, chunky plastic toy design, bright colors. Th
 ```
 Tank, kabza ve kapak ayrı parçalar olarak görünüyor; silah açma sistemindeki parçalarla birebir eşleşiyor.
 
-### 4. Su taşı ve depo
+### 4. Su taşı (v2)
 ```
-Stylized low-poly magical stone crystal resting on a small rock pedestal, glowing softly with cyan light, small water droplets floating around it. Next to it, a chunky wooden and metal water tank with a visible water level window and a tap. Front three-quarter view, plain white background, flat even lighting, no shadows, game asset concept.
+Single object: a stylized low-poly magical water crystal standing upright on a small rock base. Faceted crystal fading from light cyan at the edges to deep blue in the core, soft inner glow, large clean flat-shaded faces. Matte cool gray rock base. No floating particles, no water drops. Front three-quarter view, centered, plain white background, soft even lighting, no shadows, game asset concept.
+```
+Uçuşan damlalar bilerek çıkarıldı: 3D araç onları anlamsız şekillere çevirir; damlalar motor içinde efektle yapılacak. Koyu mavi çekirdek kristali sudan ayırt etmek için.
+
+### 5. Depo (v2, ikisinden birini seçin)
+Ahşap fıçı:
+```
+Single object: a stylized low-poly wooden water barrel tank standing on four short legs, two metal bands, a large front window showing the water level inside, a metal tap near the bottom. Simple shapes, large flat-shaded faces, minimal surface detail, no wood grain texture, no bolts, matte surfaces. Front three-quarter view, centered, plain white background, soft even lighting, no shadows, game asset concept.
+```
+Plastik tank:
+```
+Single object: a stylized low-poly large plastic water tank, translucent light cyan body showing the water level inside, sturdy gray plastic base, round screw cap on top, small orange tap near the bottom. Simple shapes, large flat-shaded faces, matte surfaces. Front three-quarter view, centered, plain white background, soft even lighting, no shadows, game asset concept.
 ```
 
-### 5. Ses efektleri (ses yapay zekası için)
+### 6. Ses efektleri (ses yapay zekası için)
 ```
 Short toy water pistol squirt, plastic pump click followed by a quick water spray, cartoony, 0.5 seconds
 ```
 ```
 Water balloon bursting on impact, rubbery pop and big splash, cartoony, 1 second
 ```
+Taş kırılma (v2; v1 fazla cam kırılması gibiydi):
 ```
-Magical crystal cracking and shattering, glassy crack, deep rumble, sparkling shards, 2 seconds
+Video game objective destroyed sound: a magical crystal core bursts apart. Short rising energy charge, then a punchy deep explosion boom layered with chunky crystal shattering, ending in a bright magical shimmer and a short triumphant tail. Rewarding and satisfying, arcade game feel, not realistic glass breaking. 2 seconds
+```
+```
+Heavy crystalline burst for a game: punchy low thump, crunchy crystal crack, sparkling magical whoosh outward, short victorious chime at the end. Powerful and rewarding, stylized, not glass, 2.5 seconds
 ```
 ```
 Player gets hit by water, small wet splat, cartoony, 0.3 seconds
