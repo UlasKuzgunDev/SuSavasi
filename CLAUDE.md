@@ -44,6 +44,7 @@ EditMode testlerini komut satırından çalıştır. Unity Editör o projeyi aç
 ```bash
 "C:\Program Files\Unity\Hub\Editor\6000.7.0f1\Editor\Unity.exe" -batchmode -nographics -projectPath "<repo>\Game" -runTests -testPlatform EditMode -testResults "<gecici-klasor>\results.xml" -logFile "<gecici-klasor>\unity.log"
 ```
+Linux'ta Flatpak Unity Hub ile batchmode farklı çalıştırılır; komut ve dikkat edilecekler `docs/workflow.md` → Linux notları.
 
 ## Katı kurallar
 - Sunucu otoriterdir. Client sadece girdi gönderir; konum, hasar, envanter gibi durumlara sunucu karar verir. Client'tan gelen hiçbir veriye doğrulamadan güvenme.
