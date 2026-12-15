@@ -5,6 +5,7 @@
 *.inputactions text eol=lf
 *.asmdef text eol=lf
 *.asmref text eol=lf
+*.json text eol=lf
 
 # Unity YAML dosyaları: Unity'nin merge aracıyla birleştirilir
 # eol=lf: Unity bu dosyaları her platformda LF ile yazar; Git de öyle tutar

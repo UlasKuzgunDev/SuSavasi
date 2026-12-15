@@ -38,7 +38,12 @@ Ayrıntılar `docs/workflow.md` dosyasında.
 - Sunucu: Linux headless Unity sunucu derlemesi; geliştirmede lokal, dış testlerde kiralık VPS (aylık en fazla 1500 TL). Gerekçe: #13
 
 ## Komutlar
-[Belirlenecek: build, test, sunucuyu lokal çalıştırma]
+Build ve sunucuyu lokal çalıştırma komutları henüz belirlenmedi.
+
+EditMode testlerini komut satırından çalıştır. Unity Editör o projeyi açık tutmamalı (aynı anda tek Unity örneği açabilir). Sonuç ve logu repo dışına yaz. Unity'yi farklı bir yere kurduysan yolu kendi bilgisayarına göre değiştir:
+```bash
+"C:\Program Files\Unity\Hub\Editor\6000.7.0f1\Editor\Unity.exe" -batchmode -nographics -projectPath "<repo>\Game" -runTests -testPlatform EditMode -testResults "<gecici-klasor>\results.xml" -logFile "<gecici-klasor>\unity.log"
+```
 
 ## Katı kurallar
 - Sunucu otoriterdir. Client sadece girdi gönderir; konum, hasar, envanter gibi durumlara sunucu karar verir. Client'tan gelen hiçbir veriye doğrulamadan güvenme.

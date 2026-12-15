@@ -1,0 +1,16 @@
+{
+    "name": "WaterWar.Gameplay",
+    "rootNamespace": "WaterWar.Gameplay",
+    "references": [
+        "WaterWar.Shared"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
