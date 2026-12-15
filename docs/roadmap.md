@@ -1,7 +1,7 @@
 # Yol Haritası
 
 ## Mevcut milestone
-M0 — Ön üretim (son maddeler: CI'ın yeşile dönmesi ve branch protection). Ardından M1.
+M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 
 ## Milestone'lar
 
@@ -10,11 +10,11 @@ M0 — Ön üretim (son maddeler: CI'ın yeşile dönmesi ve branch protection).
 - [X] Ekip rolleri
 - [X] Tech stack kararı (decisions.md'ye kayıt); motor seçiminde aynı anda çalışan 3 kişi için merge edilebilirliği değerlendir
 - [X] GitHub reposu (public, Ulaş'ın kişisel hesabında)
-- [ ] `main` için branch protection (sadece PR ile merge, testler geçmeli, branch güncel olmalı)
+- [X] `main` için branch protection (ruleset `main-protection`: PR zorunlu, 1 onay, `EditMode Tests` geçmeli, branch güncel olmalı, force push ve silme yasak)
 - [X] Motora uygun `.gitignore` ve Git LFS kurulumu; LFS kotası: ücretsiz hesapta 10 GiB depolama + ayda 10 GiB bant genişliği
-- [ ] CI kurulumu (PR'larda testlerin otomatik çalışması) — workflow merge edildi, ilk çalıştırma başarısız; düzeltilecek
+- [X] CI kurulumu (PR'larda testlerin otomatik çalışması): GameCI, Unity lisansı ayrı CI hesabının e-posta/şifresiyle alınıyor
 - [X] Konsepte göre roadmap'i detaylandır
-- [X] M1 görevlerini kişilere dağıt ve paralel çalışmaya geç (dağılım aşağıda; paralel çalışma CI yeşil + branch protection açık olunca başlar)
+- [X] M1 görevlerini kişilere dağıt ve paralel çalışmaya geç (dağılım aşağıda)
 
 ### M1 — Prototip
 **Soru:** Su silahlarıyla oyuncularla savaşmak ve taş kırmak iyi hissettiriyor mu?

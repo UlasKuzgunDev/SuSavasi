@@ -46,6 +46,14 @@ Repo public; içine giren her şeyi, sonradan silinse bile git geçmişinde herk
    git config merge.unityyamlmerge.driver "'C:/Program Files/Unity/Hub/Editor/6000.7.0f1/Editor/Data/Tools/UnityYAMLMerge.exe' merge -p %O %B %A %A"
    git config merge.unityyamlmerge.recursive binary
    ```
+   - Unity başka bir diske kuruluysa (ör. `D:\unity\6000.7.0f1`) yolu ona göre yazın, ters bölü yerine `/` kullanın: `'D:/unity/6000.7.0f1/Editor/Data/Tools/UnityYAMLMerge.exe'`.
+   - Linux'ta (Hub varsayılan konumu): `'$HOME/Unity/Hub/Editor/6000.7.0f1/Editor/Data/Tools/UnityYAMLMerge'` (uzantısız).
+   - Kontrol: `git config --get merge.unityyamlmerge.driver` çıktısındaki dosya gerçekten var olmalı.
+4. Unity'yi komut satırından çalıştırırken PowerShell'de `&` değil `Start-Process ... -Wait` kullanın; `&` Unity'nin bitmesini beklemez.
+
+### Linux notları
+- Unity Linux'ta resmi olarak yalnızca Ubuntu ve RHEL'i destekler. Arch ve Flatpak Unity Hub çalışıyor ama resmi destek dışında; editörde açıklanamayan bir hata olursa ilk şüpheli budur.
+- Flatpak Hub'da Unity ayarları ve lisans `~/.var/app/com.unity.UnityHub/config/unity3d/` altında durur.
 
 ## Asset'ler
 - Görsel, ses ve model dosyaları Git LFS ile takip edilir.
@@ -65,7 +73,9 @@ Repo public; içine giren her şeyi, sonradan silinse bile git geçmişinde herk
 - Test sonuçları PR'daki check'te ve çalıştırmanın "Artifacts" bölümünde (`editmode-test-results`) görülür.
 - Secret'lar repo ayarlarında durur (Settings → Secrets and variables → Actions): `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`. Değerleri asla commit'lenmez, loga yazılmaz.
 - Fork'tan açılan PR'larda secret olmadığı için test işi lisans adımında başarısız olur. Bilerek atlatılmaz, çünkü GitHub atlanan işi "geçti" sayar. Böyle bir PR'ı ekipten biri kendi repo branch'inden yeniden açar.
-- Lisans süresi dolarsa ya da CI "license" hatası verirse: Unity Hub'dan yeni Personal lisans alıp `Unity_lic.ulf` dosyasının içeriğini `UNITY_LICENSE` secret'ına yapıştırın. Ayrıntılar: https://game.ci/docs/github/activation
+- Lisans: CI, ekipten kimsenin kişisel hesabı olmayan ayrı bir **CI Unity hesabı** kullanır (2FA kapalı, e-postası doğrulanmış). Unity 6'da Personal lisans dosyası (`.ulf`) üretildiği bilgisayara bağlı olduğu için GitHub sunucusunda geçersizdir; GameCI bu durumda `UNITY_EMAIL` ve `UNITY_PASSWORD` ile giriş yapıp lisansı kendisi alır. `UNITY_LICENSE` secret'ı yine dolu tutulur (action bekliyor) ama asıl iş e-posta/şifreyle yapılır.
+- CI "Unity rejected the account credentials" hatası verirse: CI hesabıyla tarayıcıdan (gizli pencere) giriş yapılabildiğini kontrol edin, sonra secret'ları kopyala-yapıştır yerine terminalden yeniden girin (`gh secret set UNITY_EMAIL -R UlasKuzgunDev/SuSavasi`, aynısı `UNITY_PASSWORD` için). Görünmez boşluk/satır sonu bu hatanın en sık sebebidir. Ayrıntılar: https://game.ci/docs/github/activation
+- CI hesabının bilgileri sadece teknik liderde ve GitHub secret'larında durur; kimse Unity Hub'da bu hesapla çalışmaz.
 - Unity sürümü değişirse (ekip kararı) `.github/workflows/tests.yml` içindeki `unityVersion` değeri `Game/ProjectSettings/ProjectVersion.txt` ile aynı tutulur. GameCI'ın o sürüm için Docker image'ı yayınlamış olması gerekir.
 - Git LFS ücretsiz hesapta ayda 10 GiB bant genişliği verir. Workflow LFS nesnelerini ve `Game/Library` klasörünü cache'ler; yine de gereksiz yere çok sayıda büyük asset commit'lemeyin ve çalıştırmaları boşuna tekrarlamayın.
 - Üçüncü taraf action'lar tam commit SHA'sına sabitlenmiştir (secret alırlar). Güncellerken SHA'yı ve yanındaki sürüm yorumunu birlikte değiştirin.
