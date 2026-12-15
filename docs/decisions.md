@@ -14,6 +14,14 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 
 ---
 
+### #14 — Hareket hesabı Gameplay'de bir kez yazılır, netcode onu çağırır
+- Tarih: 2026-12-16
+- Durum: Kabul edildi
+- Bağlam: M1'de N1 (Ulaş, prediction'lı hareket) ile G1 (Süleyman, saf C# hareket hesabı) aynı hareket kodunu iki kez yazma riski taşıyordu. Prediction'da client ile sunucunun aynı girdiden aynı sonucu bulması gerekir; iki ayrı kod bunu zamanla bozar. Süleyman ve Ulaş birlikte karar verdi.
+- Karar: Hareket hesabı `WaterWar.Gameplay` içinde saf C# ve deterministik bir fonksiyon olarak bir kez yazılır (G1): önceki durum + girdi + ayarlar + deltaTime → yeni durum. Fonksiyon `Time.deltaTime`, `Input` gibi global durum ve rastgelelik kullanmaz. Girdi: hareket yönü, zıplama, koşma, nişan alma ve kameranın yatay açısı (yaw). Çarpışmayı `CharacterController` çözer; fonksiyon sadece hızı ve hareket durumunu hesaplar. `WaterWar.Networking` (N1) aynı fonksiyonu client'ta prediction için, sunucuda otoriter simülasyon için çağırır.
+- Alternatifler: Gameplay ve Networking'de ayrı hareket kodu (kodlar ayrışır, client ile sunucu sürekli farklı sonuç bulup düzeltme yapar; reddedildi); hareketi tamamen Networking'de yazmak (oynanış mantığı Fish-Net'e bağlanır, EditMode'da test edilemez, roadmap'teki M1 mimarisine aykırı; reddedildi).
+- Sonuçları: N1, G1'in arayüzüne bağlıdır. G1'de önce girdi/durum tipleri ve fonksiyon imzası yazılıp Ulaş'a gösterilir; arayüz sonradan değişecekse Süleyman ve Ulaş birlikte karar verir. G1 hazır olana kadar N1 geçici bir hareket kullanabilir, sonra G1'in fonksiyonuna geçer. Sunucu girdiyi doğrular (hareket vektörünün uzunluğu en fazla 1) ve "nişan alırken koşulamaz" gibi kuralları client'a bırakmadan fonksiyonun içinde uygular.
+
 ### #13 — Sunucu altyapısı
 - Tarih: 2026-12-15
 - Durum: Kabul edildi
