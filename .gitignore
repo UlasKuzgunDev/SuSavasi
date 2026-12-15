@@ -56,3 +56,6 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# CI
+.lfs-assets-id
