@@ -32,6 +32,7 @@ Repo public; içine giren her şeyi, sonradan silinse bile git geçmişinde herk
 - Sürüm: **6000.7.0f1** (Unity 6.7 LTS). Herkes tam olarak bu sürümü kullanır. Sürüm yükseltmesi ekip kararıdır, tek kişi yapmaz.
 - Unity projesi repo kökünde değil, `Game/` klasöründedir.
 - Proje ayarları (Edit → Project Settings → Editor): Version Control = Visible Meta Files, Asset Serialization = Force Text. Bunlar varsayılan; değiştirmeyin.
+- Proje hiçbir Unity Cloud hesabına veya organizasyonuna bağlanmaz (Project Settings → Services'te bağlı görünüyorsa Unlink). Bağlanırsa `ProjectSettings.asset`'e kişisel hesap bilgisi girer ve dosya her açılışta değişir.
 - Her dosyanın yanındaki `.meta` dosyası da commit'lenir. `.meta` olmadan dosyanın referansları bozulur.
 - Bir sahne (`.unity`) üzerinde aynı anda tek kişi çalışır. Sistemler mümkün olduğunca ayrı prefab'larda tutulur.
 - `Library/`, `Temp/`, `Logs/` gibi klasörler her bilgisayarda Unity tarafından üretilir ve repoya girmez.
