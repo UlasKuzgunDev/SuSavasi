@@ -28,6 +28,24 @@ Repo public; içine giren her şeyi, sonradan silinse bile git geçmişinde herk
 - Böylece herkesin Claude'u en güncel kararları görür ve kayıt numaraları çakışmaz.
 - Ortak kararlar (konsept, tech stack, büyük mimari değişiklikler) tek oturumda, ekip birlikteyken alınır.
 
+## Unity
+- Sürüm: **6000.7.0f1** (Unity 6.7 LTS). Herkes tam olarak bu sürümü kullanır. Sürüm yükseltmesi ekip kararıdır, tek kişi yapmaz.
+- Unity projesi repo kökünde değil, `Game/` klasöründedir.
+- Proje ayarları (Edit → Project Settings → Editor): Version Control = Visible Meta Files, Asset Serialization = Force Text. Bunlar varsayılan; değiştirmeyin.
+- Her dosyanın yanındaki `.meta` dosyası da commit'lenir. `.meta` olmadan dosyanın referansları bozulur.
+- Bir sahne (`.unity`) üzerinde aynı anda tek kişi çalışır. Sistemler mümkün olduğunca ayrı prefab'larda tutulur.
+- `Library/`, `Temp/`, `Logs/` gibi klasörler her bilgisayarda Unity tarafından üretilir ve repoya girmez.
+
+### Kurulum (her bilgisayarda bir kez)
+1. Unity Hub ile 6000.7.0f1 sürümünü kurun.
+2. Git LFS'i kurun ve bir kez çalıştırın: `git lfs install`
+3. Repo klasöründe Unity'nin merge aracını Git'e tanıtın. Unity'yi farklı bir yere kurduysanız yolu ona göre değiştirin (Unity Hub → Installs → sürümün yanındaki menü → Show in Explorer):
+   ```bash
+   git config merge.unityyamlmerge.name "Unity SmartMerge"
+   git config merge.unityyamlmerge.driver "'C:/Program Files/Unity/Hub/Editor/6000.7.0f1/Editor/Data/Tools/UnityYAMLMerge.exe' merge -p %O %B %A %A"
+   git config merge.unityyamlmerge.recursive binary
+   ```
+
 ## Asset'ler
 - Görsel, ses ve model dosyaları Git LFS ile takip edilir.
 - Binary dosyalar merge edilemez; aynı asset üzerinde aynı anda iki kişi çalışmaz.

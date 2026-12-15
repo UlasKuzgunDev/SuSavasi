@@ -1,0 +1,69 @@
+# Satır sonlarını Git yönetsin (Windows ve Linux arasında tutarlılık)
+* text=auto
+*.cs diff=csharp text
+*.sh text eol=lf
+
+# Unity YAML dosyaları: Unity'nin merge aracıyla birleştirilir
+# Her bilgisayarda merge aracının bir kez tanıtılması gerekir (bkz. docs/workflow.md)
+*.unity merge=unityyamlmerge text
+*.prefab merge=unityyamlmerge text
+*.asset merge=unityyamlmerge text
+*.mat merge=unityyamlmerge text
+*.anim merge=unityyamlmerge text
+*.controller merge=unityyamlmerge text
+*.overrideController merge=unityyamlmerge text
+*.physicMaterial merge=unityyamlmerge text
+*.physicsMaterial merge=unityyamlmerge text
+*.playable merge=unityyamlmerge text
+*.mask merge=unityyamlmerge text
+*.mixer merge=unityyamlmerge text
+*.renderTexture merge=unityyamlmerge text
+*.lighting merge=unityyamlmerge text
+*.preset merge=unityyamlmerge text
+*.spriteatlas merge=unityyamlmerge text
+*.terrainlayer merge=unityyamlmerge text
+*.shadervariants merge=unityyamlmerge text
+*.meta merge=unityyamlmerge text
+
+# Git LFS: büyük binary dosyalar
+# Görseller
+*.png filter=lfs diff=lfs merge=lfs -text
+*.jpg filter=lfs diff=lfs merge=lfs -text
+*.jpeg filter=lfs diff=lfs merge=lfs -text
+*.tga filter=lfs diff=lfs merge=lfs -text
+*.tif filter=lfs diff=lfs merge=lfs -text
+*.tiff filter=lfs diff=lfs merge=lfs -text
+*.psd filter=lfs diff=lfs merge=lfs -text
+*.exr filter=lfs diff=lfs merge=lfs -text
+*.hdr filter=lfs diff=lfs merge=lfs -text
+*.gif filter=lfs diff=lfs merge=lfs -text
+*.bmp filter=lfs diff=lfs merge=lfs -text
+# 3D modeller
+*.fbx filter=lfs diff=lfs merge=lfs -text
+*.obj filter=lfs diff=lfs merge=lfs -text
+*.blend filter=lfs diff=lfs merge=lfs -text
+*.glb filter=lfs diff=lfs merge=lfs -text
+*.dae filter=lfs diff=lfs merge=lfs -text
+# Ses
+*.wav filter=lfs diff=lfs merge=lfs -text
+*.mp3 filter=lfs diff=lfs merge=lfs -text
+*.ogg filter=lfs diff=lfs merge=lfs -text
+*.aif filter=lfs diff=lfs merge=lfs -text
+*.aiff filter=lfs diff=lfs merge=lfs -text
+*.flac filter=lfs diff=lfs merge=lfs -text
+# Video
+*.mp4 filter=lfs diff=lfs merge=lfs -text
+*.mov filter=lfs diff=lfs merge=lfs -text
+*.webm filter=lfs diff=lfs merge=lfs -text
+# Font
+*.ttf filter=lfs diff=lfs merge=lfs -text
+*.otf filter=lfs diff=lfs merge=lfs -text
+# Derlenmiş kütüphaneler ve arşivler
+*.dll filter=lfs diff=lfs merge=lfs -text
+*.so filter=lfs diff=lfs merge=lfs -text
+*.zip filter=lfs diff=lfs merge=lfs -text
+*.7z filter=lfs diff=lfs merge=lfs -text
+# Unity'nin binary ürettiği .asset dosyaları
+**/LightingData.asset filter=lfs diff=lfs merge=lfs -text
+**/NavMesh*.asset filter=lfs diff=lfs merge=lfs -text
+**/Terrain*.asset filter=lfs diff=lfs merge=lfs -text
