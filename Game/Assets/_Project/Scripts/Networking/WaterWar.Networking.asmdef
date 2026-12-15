@@ -4,7 +4,9 @@
     "references": [
         "WaterWar.Shared",
         "WaterWar.Gameplay",
-        "FishNet.Runtime"
+        "FishNet.Runtime",
+        "Unity.InputSystem",
+        "GameKit.Dependencies"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
