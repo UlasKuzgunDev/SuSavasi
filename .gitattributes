@@ -2,28 +2,32 @@
 * text=auto
 *.cs diff=csharp text
 *.sh text eol=lf
+*.inputactions text eol=lf
+*.asmdef text eol=lf
+*.asmref text eol=lf
 
 # Unity YAML dosyaları: Unity'nin merge aracıyla birleştirilir
+# eol=lf: Unity bu dosyaları her platformda LF ile yazar; Git de öyle tutar
 # Her bilgisayarda merge aracının bir kez tanıtılması gerekir (bkz. docs/workflow.md)
-*.unity merge=unityyamlmerge text
-*.prefab merge=unityyamlmerge text
-*.asset merge=unityyamlmerge text
-*.mat merge=unityyamlmerge text
-*.anim merge=unityyamlmerge text
-*.controller merge=unityyamlmerge text
-*.overrideController merge=unityyamlmerge text
-*.physicMaterial merge=unityyamlmerge text
-*.physicsMaterial merge=unityyamlmerge text
-*.playable merge=unityyamlmerge text
-*.mask merge=unityyamlmerge text
-*.mixer merge=unityyamlmerge text
-*.renderTexture merge=unityyamlmerge text
-*.lighting merge=unityyamlmerge text
-*.preset merge=unityyamlmerge text
-*.spriteatlas merge=unityyamlmerge text
-*.terrainlayer merge=unityyamlmerge text
-*.shadervariants merge=unityyamlmerge text
-*.meta merge=unityyamlmerge text
+*.unity merge=unityyamlmerge text eol=lf
+*.prefab merge=unityyamlmerge text eol=lf
+*.asset merge=unityyamlmerge text eol=lf
+*.mat merge=unityyamlmerge text eol=lf
+*.anim merge=unityyamlmerge text eol=lf
+*.controller merge=unityyamlmerge text eol=lf
+*.overrideController merge=unityyamlmerge text eol=lf
+*.physicMaterial merge=unityyamlmerge text eol=lf
+*.physicsMaterial merge=unityyamlmerge text eol=lf
+*.playable merge=unityyamlmerge text eol=lf
+*.mask merge=unityyamlmerge text eol=lf
+*.mixer merge=unityyamlmerge text eol=lf
+*.renderTexture merge=unityyamlmerge text eol=lf
+*.lighting merge=unityyamlmerge text eol=lf
+*.preset merge=unityyamlmerge text eol=lf
+*.spriteatlas merge=unityyamlmerge text eol=lf
+*.terrainlayer merge=unityyamlmerge text eol=lf
+*.shadervariants merge=unityyamlmerge text eol=lf
+*.meta merge=unityyamlmerge text eol=lf
 
 # Git LFS: büyük binary dosyalar
 # Görseller
@@ -66,4 +70,4 @@
 # Unity'nin binary ürettiği .asset dosyaları
 **/LightingData.asset filter=lfs diff=lfs merge=lfs -text
 **/NavMesh.asset filter=lfs diff=lfs merge=lfs -text
-*/NavMesh-.asset filter=lfs diff=lfs merge=lfs -text
+**/NavMesh-*.asset filter=lfs diff=lfs merge=lfs -text
