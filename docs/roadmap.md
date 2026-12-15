@@ -6,7 +6,7 @@ M0 — Ön üretim
 ## Milestone'lar
 
 ### M0 — Ön üretim
-- [ ] Oyun konsepti ve GDD'nin ilk hali
+- [X] Oyun konsepti ve GDD'nin ilk hali
 - [X] Ekip rolleri
 - [ ] Tech stack kararı (decisions.md'ye kayıt); motor seçiminde aynı anda çalışan 3 kişi için merge edilebilirliği değerlendir
 - [ ] GitHub reposu (public, Ulaş'ın kişisel hesabında)
