@@ -14,6 +14,30 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 
 ---
 
+### #13 — Sunucu altyapısı
+- Tarih: 2026-12-15
+- Durum: Kabul edildi
+- Bağlam: Sunucu otoriter mimari (bkz. #1) için maç sunucusunun nerede çalışacağı belirlenmeli. Sunucu bütçesi aylık en fazla 1500 TL; yapay zeka araç ücretleri bu bütçeye dahil değil.
+- Karar: Maç sunucusu Unity + Fish-Net ile Linux için headless (grafik arayüzsüz) derlenir. Geliştirme sırasında (M1–M2) sunucu geliştiricinin kendi bilgisayarında çalışır, para harcanmaz. Dış testler başladığında (M3 civarı) bütçe içinde bir Linux VPS kiralanır; firma o zaman seçilir.
+- Alternatifler: Ekip üyesinin kendi makinesinde kalıcı sunucu (Ulaş istemedi, reddedildi); hazır oyun sunucusu hizmetleri (bütçe ve şimdilik gereksiz karmaşıklık yüzünden ertelendi).
+- Sonuçları: Sunucu adresi ve erişim bilgileri `.env`'de tutulur, repoya girmez. VPS'in 20 oyunculu maçı kaldırıp kaldırmadığı yük testiyle doğrulanmalı. Steam'de yayın kesinleşirse Steam kayıt ücreti ayrıca planlanmalı.
+
+### #12 — Netcode kütüphanesi: Fish-Net (ücretsiz sürüm)
+- Tarih: 2026-12-15
+- Durum: Kabul edildi
+- Bağlam: Sunucu otoriter bir 3D shooter'da client-side prediction (girdinin sonucunu sunucuyu beklemeden göstermek) ve isabet doğrulaması şart. Ekip bu sistemleri sıfırdan yazacak deneyimde değil. Karar ekip tarafından tech lead'e bırakıldı.
+- Karar: Fish-Net'in ücretsiz sürümü. Prediction yerleşik geliyor. Silahlar havada ilerleyen mermi olarak tasarlanır; bu Pro gerektirmez. Pro alınmaz.
+- Alternatifler: Netcode for GameObjects (resmi dokümana göre tam prediction ve server rewind yok, reddedildi); Netcode for Entities (prediction ve rewind var ama ECS mimarisi ekip için çok ağır, reddedildi); Mirror (prediction araştırma aşamasında, lag compensation beta, reddedildi); PurrNet (MIT ve ücretsiz ama prediction ayrı eklentide, lag compensation belgelenmemiş, daha genç, reddedildi); Fish-Net Pro (ücretli kod public repoya konamaz, raycast silahımız olmadığı için gereksiz, ertelendi).
+- Sonuçları: M1'in ilk işi 1–2 günlük bir spike: iki client, prediction'lı hareket ve sunucuda doğrulanan bir su mermisi. Başarısız olursa bu karar yeniden açılır. Hitscan (anlık isabetli) bir silah eklenirse lag compensation için Pro veya kendi çözümümüz gerekir. Kaynakların bir kısmı üçüncü parti; teknik lider resmi dokümanı okuyarak doğrulamalı.
+
+### #11 — Motor: Unity, dil: C#
+- Tarih: 2026-12-15
+- Durum: Kabul edildi
+- Bağlam: 3D, PC, sunucu otoriter multiplayer; kodu çoğunlukla yapay zeka ajanları yazacak; 3 kişi paralel çalışacak.
+- Karar: Unity, en güncel LTS sürümü. Üç kişi de tam olarak aynı sürümü (ara sürüm numarası dahil) kurar. Dil C#.
+- Alternatifler: Godot 4 (sahne dosyaları merge'e daha uygun ve GDScript Ulaş'ın bildiği Python'a yakın; ama ekipte kimse bilmiyor, 3D ve netcode ekosistemi daha zayıf, yapay zekanın Godot 4 kodu daha az güvenilir, reddedildi); motor sadece client + TypeScript/Python ile ayrı sunucu (oyun mantığı ve çarpışmalar iki dilde iki kez yazılacağı için reddedildi); Unreal (C++, ağır, deneyim yok, reddedildi).
+- Sonuçları: Sahne ve prefab dosyaları merge çakışması çıkarabilir; önlem: Force Text serileştirme, Unity'nin merge aracı (UnityYAMLMerge), sistemleri ayrı prefab'larda tutmak, bir sahne üzerinde aynı anda tek kişi çalışmak. Ulaş netcode'u onaylayabilmek için C# okumayı öğrenmeli. Unity Personal belirli bir gelir sınırının altında ücretsiz; şartlar yayından önce yeniden kontrol edilmeli.
+
 ### #10 — Görsel tarz ve yapay zekayla asset üretim akışı
 - Tarih: 2026-12-15
 - Durum: Kabul edildi
