@@ -32,7 +32,10 @@ Ayrıntılar `docs/workflow.md` dosyasında.
 - Büyük binary dosyalar (görsel, ses, model) Git LFS ile takip edilir; LFS kurulmamışsa bu tür dosya eklemeden önce uyar.
 
 ## Tech stack
-[Belirlenecek: motor, dil, netcode kütüphanesi, sunucu altyapısı]
+- Motor: Unity (en güncel LTS; herkes aynı sürüm). Gerekçe: `docs/decisions.md` #11
+- Dil: C#
+- Netcode: Fish-Net, ücretsiz sürüm (Pro yok). Gerekçe: #12
+- Sunucu: Linux headless Unity sunucu derlemesi; geliştirmede lokal, dış testlerde kiralık VPS (aylık en fazla 1500 TL). Gerekçe: #13
 
 ## Komutlar
 [Belirlenecek: build, test, sunucuyu lokal çalıştırma]
@@ -50,5 +53,5 @@ Ayrıntılar `docs/workflow.md` dosyasında.
 
 ## Ekip
 - Ulaş — Teknik lider — Python, JavaScript, TypeScript, Bash, Ruby / Ruby on Rails, HTML/CSS; C# ve C az; Linux sunucu yönetimi, socket/ağ programlama; oyun motoru deneyimi yok
-- Süleyman — Oyun tasarımcısı / ürün sahibi — Unity (C#), Godot (GDScript), JavaScript; Python az
+- Süleyman — Oyun tasarımcısı / ürün sahibi — Unity (C#, yarım kalmış tek oyunculu bir proje), JavaScript; Python az; Godot bilmiyor
 - Enes — Art, ses ve oyuncu deneyimi — Pixel art, 2D çizim, 3D modelleme, ses/müzik araçlarını az biliyor; asset'lerin çoğunu yapay zeka araçlarıyla üretip düzenleyecek

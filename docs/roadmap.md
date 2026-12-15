@@ -8,7 +8,7 @@ M0 — Ön üretim
 ### M0 — Ön üretim
 - [X] Oyun konsepti ve GDD'nin ilk hali
 - [X] Ekip rolleri
-- [ ] Tech stack kararı (decisions.md'ye kayıt); motor seçiminde aynı anda çalışan 3 kişi için merge edilebilirliği değerlendir
+- [X] Tech stack kararı (decisions.md'ye kayıt); motor seçiminde aynı anda çalışan 3 kişi için merge edilebilirliği değerlendir
 - [ ] GitHub reposu (public, Ulaş'ın kişisel hesabında)
 - [ ] `main` için branch protection (sadece PR ile merge, testler geçmeli, branch güncel olmalı)
 - [ ] Motora uygun `.gitignore` ve Git LFS kurulumu; 3D asset'ler için LFS depolama ve bant genişliği kotasını kontrol et
