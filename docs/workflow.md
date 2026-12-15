@@ -58,3 +58,14 @@ Repo public; içine giren her şeyi, sonradan silinse bile git geçmişinde herk
 ## Kişisel ayarlar
 - Sadece kendi bilgisayarınızda geçerli olacak Claude Code ayarları `.claude/settings.local.json` dosyasına yazılır; bu dosya repoya girmez.
 - `~/.claude/CLAUDE.md` içindeki kişisel talimatlarınızın bu projenin kurallarıyla çelişmediğinden emin olun.
+
+## CI (GitHub Actions)
+- `.github/workflows/tests.yml` her `main` hedefli pull request'te, `main`'e push'ta ve elle (Actions → Tests → Run workflow) çalışır. Unity 6000.7.0f1 ile Docker içinde EditMode testlerini koşar (GameCI `unity-test-runner`).
+- İş adı **`EditMode Tests`**; branch protection'da zorunlu status check olarak bu seçilir. Testler kırmızıysa merge edilmez.
+- Test sonuçları PR'daki check'te ve çalıştırmanın "Artifacts" bölümünde (`editmode-test-results`) görülür.
+- Secret'lar repo ayarlarında durur (Settings → Secrets and variables → Actions): `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`. Değerleri asla commit'lenmez, loga yazılmaz.
+- Fork'tan açılan PR'larda secret olmadığı için test işi lisans adımında başarısız olur. Bilerek atlatılmaz, çünkü GitHub atlanan işi "geçti" sayar. Böyle bir PR'ı ekipten biri kendi repo branch'inden yeniden açar.
+- Lisans süresi dolarsa ya da CI "license" hatası verirse: Unity Hub'dan yeni Personal lisans alıp `Unity_lic.ulf` dosyasının içeriğini `UNITY_LICENSE` secret'ına yapıştırın. Ayrıntılar: https://game.ci/docs/github/activation
+- Unity sürümü değişirse (ekip kararı) `.github/workflows/tests.yml` içindeki `unityVersion` değeri `Game/ProjectSettings/ProjectVersion.txt` ile aynı tutulur. GameCI'ın o sürüm için Docker image'ı yayınlamış olması gerekir.
+- Git LFS ücretsiz hesapta ayda 10 GiB bant genişliği verir. Workflow LFS nesnelerini ve `Game/Library` klasörünü cache'ler; yine de gereksiz yere çok sayıda büyük asset commit'lemeyin ve çalıştırmaları boşuna tekrarlamayın.
+- Üçüncü taraf action'lar tam commit SHA'sına sabitlenmiştir (secret alırlar). Güncellerken SHA'yı ve yanındaki sürüm yorumunu birlikte değiştirin.
