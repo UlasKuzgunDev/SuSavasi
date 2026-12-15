@@ -1,6 +1,58 @@
+# Gizli bilgiler
 .claude/settings.local.json
 .env
 .env.*
 !.env.example
 
-# Motor seçildikten sonra motora uygun kurallar eklenecek
+# Unity: her bilgisayarda yeniden üretilen klasörler (proje Game/ altında)
+/Game/[Ll]ibrary/
+/Game/[Tt]emp/
+/Game/[Oo]bj/
+/Game/[Bb]uild/
+/Game/[Bb]uilds/
+/Game/[Ll]ogs/
+/Game/[Uu]ser[Ss]ettings/
+/Game/[Mm]emoryCaptures/
+/Game/[Rr]ecordings/
+/Game/[Aa]ssets/Plugins/Editor/JetBrains*
+/Game/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
+/Game/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/Game/[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# IDE ve otomatik üretilen proje dosyaları
+.vs/
+.vscode/
+.idea/
+.gradle/
+.consulo/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# Unity çıktıları
+sysinfo.txt
+crashlytics-build.properties
+*.apk
+*.aab
+*.app
+*.unitypackage
+
+# İşletim sistemi
+.DS_Store
+Thumbs.db
+desktop.ini

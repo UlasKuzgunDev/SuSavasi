@@ -9,9 +9,9 @@ M0 — Ön üretim
 - [X] Oyun konsepti ve GDD'nin ilk hali
 - [X] Ekip rolleri
 - [X] Tech stack kararı (decisions.md'ye kayıt); motor seçiminde aynı anda çalışan 3 kişi için merge edilebilirliği değerlendir
-- [ ] GitHub reposu (public, Ulaş'ın kişisel hesabında)
+- [X] GitHub reposu (public, Ulaş'ın kişisel hesabında)
 - [ ] `main` için branch protection (sadece PR ile merge, testler geçmeli, branch güncel olmalı)
-- [ ] Motora uygun `.gitignore` ve Git LFS kurulumu; 3D asset'ler için LFS depolama ve bant genişliği kotasını kontrol et
+- [ ] Motora uygun `.gitignore` ve Git LFS kurulumu (dosyalar hazır, kota kontrolü bekliyor); 3D asset'ler için LFS depolama ve bant genişliği kotasını kontrol et
 - [ ] CI kurulumu (PR'larda testlerin otomatik çalışması)
 - [ ] Konsepte göre roadmap'i detaylandır
 - [ ] M1 görevlerini kişilere dağıt ve paralel çalışmaya geç
