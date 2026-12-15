@@ -15,6 +15,15 @@ Su tabancası, su balonu gibi su tabanlı silahlarla insanların hayatta kalmaya
 - Takımlar renklerle ayrılır.
 - Geliştirme ve ilk yayın sadece Solo modla yapılır. İkili ve Dörtlü, oyuncu sayısı yetince açılır. Kod takım büyüklüğünü baştan değişken olarak destekler.
 
+## Hareket ve kamera
+- **Hareketler:** Yürüme, koşma (Shift basılı tutulunca) ve zıplama.
+- **His:** Hız anında tam değerine çıkar, ivme yoktur. İvme yine de ayar dosyasında bir değer olarak durur; playtest'e göre yumuşatılabilir.
+- **Karakterin yönü:** Karakter her zaman kameranın baktığı yöne döner; yan ve geri yürürken de nişan yönüne bakar.
+- **Kamera:** Omuz üstü üçüncü şahıs (Cinemachine).
+- **Nişan alma (sağ tık basılı):** Kamera biraz yakınlaşır. Nişan alırken koşulamaz, yürüme yavaşlar; yavaşlama çarpanı ayar dosyasında durur. Sniper dürbünü bundan ayrı, silahla birlikte (M2+) tasarlanır.
+- **Stamina:** M1'de yok, koşma sınırsızdır. Sonra eklenecek (bkz. Açık sorular).
+- Bütün hız, zıplama ve kamera değerleri ayar dosyasında durur.
+
 ## Maç yapısı
 - Süre: en az ~15, en fazla 30 dakika.
 - Her takımın base'inde bir **taş** ve bir **depo** vardır. Taş, depoya sürekli su doldurur.
@@ -122,3 +131,4 @@ Su tabancası, su balonu gibi su tabanlı silahlarla insanların hayatta kalmaya
 - Yapay zekayla 3D üretim akışı henüz denenmedi; M1'deki deneyden sonra netleşecek.
 - Kırmızı ile pembenin ve beyaz takımın uzaktan ayırt edilebildiği playtest'te kontrol edilecek.
 - Haritada base dışı su kaynaklarının yeri ve miktarı.
+- Koşma için stamina sistemi M1'den sonra eklenecek; ne zaman ve nasıl çalışacağı M1 playtest'inden sonra netleşecek.
