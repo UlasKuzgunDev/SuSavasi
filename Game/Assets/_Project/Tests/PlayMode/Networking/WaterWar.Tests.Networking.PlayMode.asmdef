@@ -4,6 +4,7 @@
     "references": [
         "UnityEngine.TestRunner",
         "WaterWar.Networking",
+        "WaterWar.Gameplay",
         "FishNet.Runtime"
     ],
     "includePlatforms": [],
