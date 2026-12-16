@@ -1,0 +1,19 @@
+{
+    "name": "WaterWar.Client",
+    "rootNamespace": "WaterWar.Client",
+    "references": [
+        "WaterWar.Gameplay",
+        "WaterWar.Shared",
+        "Unity.InputSystem",
+        "Unity.Cinemachine"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": ["!UNITY_SERVER"],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

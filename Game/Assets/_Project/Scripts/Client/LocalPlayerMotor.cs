@@ -1,7 +1,8 @@
 using UnityEngine;
 using WaterWar.Gameplay.Movement;
+using WaterWar.Gameplay.Player;
 
-namespace WaterWar.Gameplay.Player
+namespace WaterWar.Client
 {
     /// <summary>
     /// Sadece çevrimdışı deneme için: <see cref="PlayerMovement.Step"/> sabit tick ile çağırır ve
@@ -54,6 +55,19 @@ namespace WaterWar.Gameplay.Player
                 visualLocalPosition = visual.localPosition;
                 visualLocalRotation = visual.localRotation;
             }
+        }
+
+        // Kamera Visual'ı izler; yoksa kök nesneyi.
+        Transform FollowTransform => visual != null ? visual : transform;
+
+        void OnEnable()
+        {
+            LocalPlayer.Set(FollowTransform, reader);
+        }
+
+        void OnDisable()
+        {
+            LocalPlayer.Clear(FollowTransform);
         }
 
         void Start()
