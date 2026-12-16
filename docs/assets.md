@@ -63,6 +63,28 @@ Kurallar:
 - Parçacık sayıları ve renkler başlangıç değeridir; oyun içinde denenip ayarlanır.
 - Basılı tutunca kesintisiz akış: ardışık mermilerin izleri birbirine değmelidir. Koşul `FX_WaterProjectile` iz süresi (TrailRenderer Time) × saniyedeki atış sayısı > 1; mermi hızından bağımsızdır. Şu an 0,2 sn × 8 atış = 1,6. G2'de atış hızı değişirse iz süresi de güncellenir.
 
+## HUD (A3)
+HUD prefab'ı `Art/UI/HUD.prefab`, Unity'de `Tools/Art/Create HUD` menüsüyle oluşturulur (var olanı ezmez). Deneme sahnesi `Scenes/ArtHud` (`Tools/Art/Create HUD Test Scene`); içindeki `HudPreview` sahte değerleri oynatır, sadece editörde derlenir, sahne build listesine eklenmez. Yazılar şimdilik Unity'nin eski `Text` bileşeniyle; kendi fontumuz seçilince TextMeshPro'ya geçilir (tek yer: `HudCreator.CreateText`).
+
+Yerleşim (Süleyman onayladı): sol altta can barı ve üstünde ıslaklık barı (hastalık eşiği çizgisiyle), sağ altta su barı ve "12 / 30", ortada nişangâh, ortada gizli yeniden doğma katmanı.
+
+Kullanım (`WaterWar.Client.Hud.PlayerHud`):
+
+| Metot | Ne zaman |
+|---|---|
+| `SetHealth(float current, float max)` | Can değişince |
+| `SetWetness(float 0..1)` | Islaklık değişince |
+| `SetSickThreshold(float 0..1)` | Bir kez, ayar dosyasındaki hastalık eşiğiyle |
+| `SetSick(bool)` | Hastalık başlayınca / geçince; ıslaklık barının rengi değişir |
+| `SetWater(int current, int max)` | Hazne değişince (su tam sayı, karar #18) |
+| `ShowRespawnCountdown(float saniye)` / `ShowCannotRespawn()` / `HideRespawn()` | Ölünce, beklerken, doğunca; taş kırıksa "Yeniden doğamazsın" |
+
+Kurallar:
+- HUD sadece client'tadır (`WaterWar.Client`, karar #16): her client'ta yerel oyuncu için bir kez oluşturulur, ağ prefab'ının (NetworkObject) içine konmaz. Yerel oyuncu `LocalPlayer` üzerinden bulunur; `FindWithTag` kullanılmaz.
+- HUD değer göstermekten başka bir şey yapmaz; değerlere sunucu karar verir. Prefab boş başlar (barlar 0, yazılar "0 / 0"); oyuncu doğunca bütün değerler bir kez gönderilir, sonra değiştikçe.
+- Hatalı değerler (NaN, negatif, sonsuz, max ≤ 0) hata vermez, güvenli değere kırpılır.
+- Renkler ve boyutlar başlangıç değeridir; prefab'da Inspector'dan ayarlanır.
+
 ## Bütçeler (başlangıç tahmini, motor seçilince ve testten sonra güncellenecek)
 | Asset | Üçgen (tris) sınırı | Doku boyutu |
 |---|---|---|
@@ -148,3 +170,4 @@ Repo public: buraya giren her asset dağıtılmış sayılır. Bir aracı kullan
 | Materyaller (`Art/Materials/`) | Unity, Editor script'i | Ücretsiz | Evet | Evet | Kendi üretimimiz. |
 | Su efektleri (`Art/Effects/`: prefab'lar, `T_WaterDroplet`, materyaller) | Unity, Editor script'i (`WaterFxCreator.cs`) | Ücretsiz | Evet | Evet | Kendi üretimimiz; doku script'le üretiliyor. |
 | Su parçacığı shader'ı (`SG_WaterParticle`) | Unity Shader Graph, elle (Enes) | Ücretsiz | Evet | Evet | Kendi üretimimiz. |
+| HUD (`Art/UI/HUD.prefab`) | Unity, Editor script'i (`HudCreator.cs`); Unity'nin yerleşik UI sprite'ları ve `LegacyRuntime.ttf` fontu | Ücretsiz | Evet | Evet | Kendi üretimimiz; sprite ve font Unity ile gelir. |
