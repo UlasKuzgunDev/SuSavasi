@@ -14,6 +14,22 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 
 ---
 
+### #17 — Su tabancası mantığı Gameplay'de saf ve tick tabanlı yazılır, mermiyi ve isabeti sunucu hesaplar
+- Tarih: 2026-12-16
+- Durum: Kabul edildi
+- Bağlam: G2 (su tabancası mantığı, Süleyman) ile N2 (ağ üzerinden su mermisi, Ulaş) aynı hesaba ihtiyaç duyuyor: atış izni, hazne, merminin yolu. #14'teki gibi iki yerde yazılırsa client tahmini ile sunucu sonucu ayrışır. Mermi yerçekimiyle düşen uçan bir damla (GDD → Silahlar), anında isabet değil.
+- Karar:
+  - **Silah durumu saf bir struct'tır** (hazne su miktarı, son atış tick'i). `TryFire(state, input, settings, tick)` yeni durumu ve sonucu (ateş edildi mi, harcanan su) döndürür. Atış aralığı tick sayısıyla hesaplanır; `Time.time` kullanılmaz. Client ateşi tahmin edip replay'de tekrar oynatır; silah durumu reconcile'a girer. Depodan doldurma için `AddWater` aynı durum üzerinde çalışır.
+  - **Mermi hesabı saftır:** nişan yönü ve saçılmadan başlangıç hızı; yerçekimiyle tick başına ilerleme (`Step`). Yerçekimi, hız, saçılma, mermi başına su ve ömür silah ayarındadır (ScriptableObject); diğer silahlar aynı hesabı farklı değerlerle kullanır.
+  - **Saçılma deterministiktir:** tohum tick + oyuncu id + atış sırasından türetilir; sunucu ve client aynı sapmayı hesaplar, aynı tick'te ateş eden iki oyuncu aynı yöne sapmaz. Nişan alırken saçılma sıfırdır.
+  - **Client sadece ateş girdisini ve nişan açısını (yaw, pitch) gönderir.** Çıkış noktasını ve nişan noktasını sunucu karakterden hesaplar. Bunun için gereken kamera geometrisi (omuz ofseti, pivot yüksekliği, mesafe; normal ve nişan hali) Client'taki `CameraConfig`'ten Gameplay'deki bir ayara taşınır; kamera ve sunucu aynı değerleri okur.
+  - **Sunucuda mermi başına NetworkObject yoktur:** sunucu hafif bir mermi listesi tutar, client'lar mermiyi sadece görsel olarak gösterir.
+  - **İsabeti sunucu hesaplar:** tick başına merminin eski ve yeni konumu arasını tarar. Hedef karakterin kapsülüdür (kemikler değil). Ateş eden kendini vurmaz; mermi takım arkadaşının içinden geçer ve onu etkilemez. İsabette mermi taşıdığı su miktarını bildirir; bunun ıslaklığa çevrilmesi G3'te, taş hasarına çevrilmesi G4'te yapılır.
+  - **Zaman:** İsabet sunucu zamanına göre hesaplanır. Sunucu yeni mermiyi ateş edenin gecikmesi kadar ileri sarabilir (catch-up, üst sınırlı); Fish-Net ücretsiz sürümde yapılabildiğini Ulaş N2'de doğrular.
+  - G2'de Süleyman silah durumunu, `TryFire`, `AddWater`, mermi hesabını, saçılmayı, kamera geometrisi ayarını, testleri ve çevrimdışı bir deneme sahnesini yazar. Ağ, mermi listesi, çarpışma taraması ve catch-up N2'de Ulaş'ındır.
+- Alternatifler: Anında isabet (hitscan; su hissine uymuyor, reddedildi); mermi başına NetworkObject (ağ ve sunucu yükü yüksek, reddedildi); `Time.time` ile atış aralığı (replay'de tekrarlanamaz, reddedildi); sadece tick'ten saçılma tohumu (aynı tick'te ateş eden oyuncular aynı sapar, reddedildi); çıkış noktasını client'ın göndermesi (client'a güvenmek olur, reddedildi); kemiklerle isabet (sunucuda animasyon kapalı, kemikler hareket etmez; reddedildi).
+- Sonuçları: N2, G2'nin imzalarına bağlıdır; imza hazır olunca Ulaş'a gösterilir, sonradan değişecekse ikisi birlikte karar verir. Kamera geometrisi ayarı Gameplay'e taşınınca `PlayerCameraRig` oradan okur. Lag compensation olmadığı için yüksek gecikmeli oyuncu hareketli hedefi biraz önden nişan almak zorunda kalabilir; playtest'te değerlendirilir.
+
 ### #16 — Client'a özel kod `WaterWar.Client` assembly'sinde; yerel oyuncu `LocalPlayer` üzerinden bulunur
 - Tarih: 2026-12-16
 - Durum: Kabul edildi
