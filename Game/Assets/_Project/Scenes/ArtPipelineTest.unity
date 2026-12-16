@@ -295,9 +295,17 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 3485435491611478606, guid: a0654ade78552ea408b5403be14c6a4f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 940885280}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: a0654ade78552ea408b5403be14c6a4f, type: 3}
+--- !u!4 &255996630 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3485435491611478606, guid: a0654ade78552ea408b5403be14c6a4f, type: 3}
+  m_PrefabInstance: {fileID: 255996629}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &744419782
 GameObject:
   m_ObjectHideFlags: 0
@@ -309,6 +317,7 @@ GameObject:
   - component: {fileID: 744419785}
   - component: {fileID: 744419784}
   - component: {fileID: 744419783}
+  - component: {fileID: 744419786}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -383,20 +392,64 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 744419782}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: -10}
+  m_LocalRotation: {x: 0.07400771, y: -0.72426015, z: 0.06667444, w: 0.68229365}
+  m_LocalPosition: {x: 4.11, y: 1.274, z: 0.38799992}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 11.395, y: -93.513, z: -0.948}
+--- !u!114 &744419786
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 744419782}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
+  m_RenderShadows: 1
+  m_RequiresDepthTextureOption: 2
+  m_RequiresOpaqueTextureOption: 2
+  m_CameraType: 0
+  m_Cameras: []
+  m_RendererIndex: -1
+  m_VolumeLayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_VolumeTrigger: {fileID: 0}
+  m_VolumeFrameworkUpdateModeOption: 2
+  m_RenderPostProcessing: 0
+  m_Antialiasing: 0
+  m_AntialiasingQuality: 2
+  m_StopNaN: 0
+  m_Dithering: 0
+  m_ClearDepth: 1
+  m_AllowXRRendering: 1
+  m_AllowHDROutput: 1
+  m_UseScreenCoordOverride: 0
+  m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
+  m_RequiresDepthTexture: 0
+  m_RequiresColorTexture: 0
+  m_TaaSettings:
+    m_Quality: 3
+    m_FrameInfluence: 0.1
+    m_JitterScale: 1
+    m_MipBias: 0
+    m_VarianceClampScale: 0.9
+    m_ContrastAdaptiveSharpening: 0
+  m_Version: 2
 --- !u!1001 &940885279
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 0}
+    m_TransformParent: {fileID: 255996630}
     m_Modifications:
     - target: {fileID: -8708639282089872736, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
       propertyPath: m_LocalPosition.x
@@ -404,11 +457,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
       propertyPath: m_LocalPosition.z
@@ -424,11 +477,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -451,6 +504,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
+--- !u!4 &940885280 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
+  m_PrefabInstance: {fileID: 940885279}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &945908857
 GameObject:
   m_ObjectHideFlags: 0
@@ -585,5 +643,4 @@ SceneRoots:
   - {fileID: 744419785}
   - {fileID: 945908859}
   - {fileID: 206349544}
-  - {fileID: 940885279}
   - {fileID: 255996629}

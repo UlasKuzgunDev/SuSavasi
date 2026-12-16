@@ -10,7 +10,7 @@ using WaterWar.Gameplay.Player;
 namespace WaterWar.Networking
 {
     /// <summary>
-    /// Move a capsule with client-side prediction using PlayerMovement.Step. The client sends only input; the server owns position and state.
+    /// Move a character with client-side prediction using PlayerMovement.Step. The client sends only input; the server owns position and state.
     /// </summary>
     public class NetPlayerMotor : TickNetworkBehaviour
     {
@@ -46,11 +46,11 @@ namespace WaterWar.Networking
         [SerializeField]
         private MovementConfig _movementConfig;
 
-        [Tooltip("Renderer tinted differently for the owner, to tell capsules apart.")]
+        [Tooltip("Team materials. A player gets TeamMaterials[OwnerId % Length] on its M_TeamColor slot, until a team system exists.")]
         [SerializeField]
-        private Renderer _tintRenderer;
+        private Material[] _teamMaterials;
 
-        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private const string TeamColorSlotName = "M_TeamColor";
 
         private CharacterController _characterController;
         private MovementState _state;
@@ -81,15 +81,18 @@ namespace WaterWar.Networking
 
         private void LogDebug()
         {
-            Transform graphics = _tintRenderer != null ? _tintRenderer.transform : null;
+            Renderer renderer = GetComponentInChildren<Renderer>();
+            Transform graphics = NetworkObject.GetGraphicalObject();
             Debug.Log($"[NetDebug] {(IsServerStarted ? "server" : "client")} owner {OwnerId} isOwner {IsOwner} root {transform.position} graphics {(graphics != null ? graphics.position.ToString() : "null")} " +
-                $"gfxActive {(graphics != null && graphics.gameObject.activeSelf)} rendererEnabled {(_tintRenderer != null && _tintRenderer.enabled)} cc {_characterController.enabled} visible {(_tintRenderer != null && _tintRenderer.isVisible)} " +
-                $"vel {_state.Velocity} yaw {_state.Yaw} grounded {_state.IsGrounded}");
+                $"gfxActive {(graphics != null && graphics.gameObject.activeSelf)} rendererEnabled {(renderer != null && renderer.enabled)} cc {_characterController.enabled} visible {(renderer != null && renderer.isVisible)} " +
+                $"vel {_state.Velocity} yaw {_state.Yaw} grounded {_state.IsGrounded} materials [{string.Join(", ", System.Array.ConvertAll(GetComponentsInChildren<Renderer>(true), r => string.Join("/", System.Array.ConvertAll(r.sharedMaterials, m => m != null ? m.name : "null"))))}]");
         }
 
         public override void OnStartServer()
         {
-            Debug.Log($"[Net] Server spawned player, owner {OwnerId}");
+            Animator animator = GetComponentInChildren<Animator>(true);
+            PlayerAnimationDriver driver = GetComponentInChildren<PlayerAnimationDriver>(true);
+            Debug.Log($"[Net] Server spawned player, owner {OwnerId}; animator enabled: {animator != null && animator.enabled}, driver enabled: {driver != null && driver.enabled}");
         }
 
         public override void OnStartClient()
@@ -98,12 +101,31 @@ namespace WaterWar.Networking
 
             ApplyOwnership();
 
-            if (_tintRenderer == null)
+            ApplyTeamMaterial();
+        }
+
+        // Same color on every client: derived from OwnerId only. Assigning sharedMaterials avoids per-renderer material instances.
+        private void ApplyTeamMaterial()
+        {
+            if (_teamMaterials == null || _teamMaterials.Length == 0)
                 return;
 
-            MaterialPropertyBlock block = new();
-            block.SetColor(BaseColorId, IsOwner ? new Color(0.2f, 0.6f, 1f) : new Color(1f, 0.4f, 0.3f));
-            _tintRenderer.SetPropertyBlock(block);
+            Material team = _teamMaterials[(OwnerId % _teamMaterials.Length + _teamMaterials.Length) % _teamMaterials.Length];
+            foreach (Renderer renderer in GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] materials = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    if (materials[i] != null && materials[i].name.StartsWith(TeamColorSlotName))
+                    {
+                        materials[i] = team;
+                        changed = true;
+                    }
+                }
+                if (changed)
+                    renderer.sharedMaterials = materials;
+            }
         }
 
         public override void OnOwnershipClient(NetworkConnection prevOwner)

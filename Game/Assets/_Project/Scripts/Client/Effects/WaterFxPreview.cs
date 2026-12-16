@@ -1,4 +1,4 @@
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+#if UNITY_EDITOR
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -25,7 +25,7 @@ namespace WaterWar.Client.Effects
 
         [Header("Fire")]
         [SerializeField] bool autoFire = true;
-        [SerializeField] float fireInterval = 0.4f;
+        [SerializeField] float fireInterval = 0.125f;
         [SerializeField] float speed = 20f;
         [Tooltip("Aşağı doğru ivme (m/s^2). 0 = düz gider.")]
         [SerializeField] float drop = 2f;

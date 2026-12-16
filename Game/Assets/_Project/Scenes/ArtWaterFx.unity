@@ -419,10 +419,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: WaterWar.Client::WaterWar.Client.Effects.WaterFxPreview
   muzzle: {fileID: 823576583}
   muzzlePrefab: {fileID: 4105540849476290446, guid: dde6bb866f623d540a455937683c67da, type: 3}
-  projectilePrefab: {fileID: 1791247705610996152, guid: 8ab937af1d0dda341aa51564257f91ef, type: 3}
+  projectilePrefab: {fileID: 1963869542820325122, guid: 8ab937af1d0dda341aa51564257f91ef, type: 3}
   splashPrefab: {fileID: 8997933871270609283, guid: 5ccecd06ec7ae3248bfcff6f8ad8709a, type: 3}
   autoFire: 1
-  fireInterval: 0.4
+  fireInterval: 0.125
   speed: 20
   drop: 2
   maxDistance: 40

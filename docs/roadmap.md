@@ -47,7 +47,7 @@ M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 **Enes — görsel, ses ve his** (branch: `feature/art-<konu>`; dokunduğu yerler: `Art/`, `Audio/`, UI prefab'ları, kendi test sahneleri `Scenes/Art*`)
 - [X] A1 — Asset akışı denemesi (en fazla 1 hafta): su tabancası + karakter, görselden 3D'ye → Blender → Unity, takım rengi materyalle; lisans tablosunu doldur. Adım sürelerini not etme şartı ekip kararıyla kaldırıldı. Sonuçlar: `docs/assets.md` → A1 sonuçları. Yöntem kararı ekipçe verilecek.
 - [X] A2 — Su efektleri: su akışı, sıçrama, ıslak karakterden damlama (Particle System, Shader Graph). Prefab'lar ve kullanımı: `docs/assets.md` → Su efektleri (A2). Oyuna bağlama N2 (atış, mermi, isabet) ve G3'te (ıslaklık).
-- [ ] A3 — HUD (uGUI): ıslaklık barı, can, su, yeniden doğma sayacı; önce sahte değerlerle, G3 sonrası gerçek değerlerle.
+- [X] A3 — HUD (uGUI): ıslaklık barı, can, su, yeniden doğma sayacı; önce sahte değerlerle, G3 sonrası gerçek değerlerle. HUD ve kullanımı: `docs/assets.md` → HUD (A3). Gerçek değerlere bağlama G3/N3'te (`PlayerHud.Set...`).
 - [ ] A4 — Sesler: atış, ıslanma, taş kırılması.
 
 #### Sıra ve bağımlılıklar
