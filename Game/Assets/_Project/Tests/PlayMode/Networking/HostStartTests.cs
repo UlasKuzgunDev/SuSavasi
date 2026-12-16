@@ -13,8 +13,14 @@ namespace WaterWar.Tests.Networking.PlayMode
         [TearDown]
         public void TearDown()
         {
-            _host?.Dispose();
-            _host = null;
+            try
+            {
+                _host?.Dispose();
+            }
+            finally
+            {
+                _host = null;
+            }
         }
 
         [UnityTest]

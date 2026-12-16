@@ -1,10 +1,13 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
 using System.Text.RegularExpressions;
+using FishNet.Component.Spawning;
 using FishNet.Managing;
 using FishNet.Managing.Object;
+using FishNet.Object;
 using FishNet.Transporting;
 using FishNet.Transporting.Tugboat;
 using UnityEngine;
@@ -23,14 +26,20 @@ namespace WaterWar.Tests.Networking.PlayMode
         public NetworkManager Manager { get; private set; }
         public ushort Port { get; private set; }
 
+        /// <summary>Players spawned by the PlayerSpawner, in spawn order. Empty when no player prefab was given.</summary>
+        public List<NetworkObject> SpawnedPlayers { get; } = new List<NetworkObject>();
+
         private GameObject _root;
         private PrefabObjects _ownedPrefabs;
+        private PrefabObjects _suppliedPrefabs;
 
         /// <summary>
         /// Create the NetworkManager and start server then client on a free UDP port. Does not wait; use WaitForHostStarted.
         /// </summary>
         /// <param name="spawnablePrefabs">Collection of spawnable prefabs; null creates an empty one.</param>
-        public static NetTestHost Create(PrefabObjects spawnablePrefabs = null)
+        /// <param name="playerPrefab">When set, a Fish-Net PlayerSpawner spawns it for every connecting client, as the NetSpike scene does.</param>
+        /// <param name="spawnPoint">Spawn position and rotation for players; null uses the prefab's own transform.</param>
+        public static NetTestHost Create(PrefabObjects spawnablePrefabs = null, NetworkObject playerPrefab = null, Transform spawnPoint = null)
         {
             if (NetworkManager.Instances.Count > 0)
                 throw new InvalidOperationException("A NetworkManager already exists; a previous test did not clean up.");
@@ -38,7 +47,7 @@ namespace WaterWar.Tests.Networking.PlayMode
             var host = new NetTestHost();
             try
             {
-                host.Build(spawnablePrefabs);
+                host.Build(spawnablePrefabs, playerPrefab, spawnPoint);
             }
             catch
             {
@@ -49,7 +58,7 @@ namespace WaterWar.Tests.Networking.PlayMode
             return host;
         }
 
-        private void Build(PrefabObjects spawnablePrefabs)
+        private void Build(PrefabObjects spawnablePrefabs, NetworkObject playerPrefab, Transform spawnPoint)
         {
             // Inactive object: NetworkManager.Awake needs SpawnablePrefabs set first, so activate after setting it.
             _root = new GameObject("NetTestHost");
@@ -68,7 +77,18 @@ namespace WaterWar.Tests.Networking.PlayMode
                 _ownedPrefabs = ScriptableObject.CreateInstance<SinglePrefabObjects>();
                 spawnablePrefabs = _ownedPrefabs;
             }
+            _suppliedPrefabs = spawnablePrefabs;
             manager.SpawnablePrefabs = spawnablePrefabs;
+
+            // Added after NetworkManager so its Awake finds the manager already initialized.
+            if (playerPrefab != null)
+            {
+                PlayerSpawner spawner = _root.AddComponent<PlayerSpawner>();
+                spawner.SetPlayerPrefab(playerPrefab);
+                if (spawnPoint != null)
+                    spawner.Spawns = new[] { spawnPoint };
+                spawner.OnSpawned += SpawnedPlayers.Add;
+            }
 
             _root.SetActive(true);
             Manager = manager;
@@ -114,16 +134,37 @@ namespace WaterWar.Tests.Networking.PlayMode
 
         public void Dispose()
         {
+            // Order: stop client and server, destroy players, destroy the manager object, then destroy owned assets.
+            PrefabObjects runtimeCopy = Manager != null ? Manager.SpawnablePrefabs : null;
             if (Manager != null && Manager.Initialized)
             {
                 Manager.ClientManager.StopConnection();
                 Manager.ServerManager.StopConnection(false);
             }
+            foreach (NetworkObject player in SpawnedPlayers)
+            {
+                if (player != null)
+                    UnityEngine.Object.DestroyImmediate(player.gameObject);
+            }
+            SpawnedPlayers.Clear();
             if (_root != null)
                 UnityEngine.Object.DestroyImmediate(_root);
             if (_ownedPrefabs != null)
                 UnityEngine.Object.DestroyImmediate(_ownedPrefabs);
+            DestroyRuntimeCopy(runtimeCopy);
             Manager = null;
+        }
+
+        // NetworkManager.Awake replaces a DefaultPrefabObjects asset with a runtime copy; destroy that copy, never the asset.
+        private void DestroyRuntimeCopy(PrefabObjects collection)
+        {
+            if (collection == null || collection == _ownedPrefabs || collection == _suppliedPrefabs)
+                return;
+#if UNITY_EDITOR
+            if (UnityEditor.EditorUtility.IsPersistent(collection))
+                return;
+#endif
+            UnityEngine.Object.DestroyImmediate(collection);
         }
 
         private static ushort FindFreeUdpPort()
