@@ -1,0 +1,162 @@
+using Unity.Cinemachine;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using WaterWar.Gameplay.Player;
+
+namespace WaterWar.Client
+{
+    /// <summary>
+    /// Omuz üstü kamera düzeneği: fareyle yaw/pitch'i hesapla, kamera hedefini döndür; nişanda nişan kamerasına geç.
+    /// Yaw, Main Camera'dan (bu hedefi izler) okunur. Ağdan habersizdir; nişanı okuyucudan okur, sadece Look action'ına sahiptir.
+    /// </summary>
+    [DefaultExecutionOrder(-200)]
+    public class PlayerCameraRig : MonoBehaviour
+    {
+        const int NormalPriority = 10;
+        const int AimPriority = 20;
+        const int InactivePriority = 0;
+
+        [SerializeField] CameraConfig config;
+        [SerializeField] InputActionAsset actions;
+        [SerializeField] PlayerInputReader inputReader;
+        [Tooltip("İzlenecek oyuncu Transform'u (Visual çocuğu ya da kök).")]
+        [SerializeField] Transform followTarget;
+        [Tooltip("followTarget'ın zeminden yüksekliği (m). Visual için 0.9, kök için 0. Pivot = hedef - bu + PivotHeight.")]
+        [SerializeField] float followTargetHeight = 0.9f;
+        [SerializeField] Transform cameraTarget;
+        [SerializeField] CinemachineCamera normalCamera;
+        [SerializeField] CinemachineCamera aimCamera;
+        [Tooltip("Geçiş süresi buradan ayarlanır (DefaultBlend). Boşsa Main Camera'daki brain aranır.")]
+        [SerializeField] CinemachineBrain brain;
+
+        InputAction look;
+        CinemachineThirdPersonFollow normalFollow, aimFollow;
+        CameraSettings settings;
+        LookAngles angles;
+        bool warnedMissingTarget;
+
+        public Transform FollowTarget
+        {
+            get => followTarget;
+            set => followTarget = value;
+        }
+
+        void Reset()
+        {
+#if UNITY_EDITOR
+            actions = UnityEditor.AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions");
+#endif
+        }
+
+        void Awake()
+        {
+            if (normalCamera != null)
+                normalFollow = normalCamera.GetComponent<CinemachineThirdPersonFollow>();
+            if (aimCamera != null)
+                aimFollow = aimCamera.GetComponent<CinemachineThirdPersonFollow>();
+            if (normalFollow == null || aimFollow == null)
+                Debug.LogError("PlayerCameraRig: Kameralarda CinemachineThirdPersonFollow yok.", this);
+            if (inputReader == null)
+                Debug.LogError("PlayerCameraRig: inputReader atanmamış; nişan zoom'u çalışmaz.", this);
+            if (followTarget == null)
+                Debug.LogError("PlayerCameraRig: followTarget atanmamış (FollowTarget ile sonradan atanabilir).", this);
+        }
+
+        void OnEnable()
+        {
+            look = actions != null ? actions.FindAction("Player/Look") : null;
+            if (look == null)
+                Debug.LogError("PlayerCameraRig: 'Player/Look' action'ı bulunamadı.", this);
+            look?.Enable();
+
+            if (brain == null && Camera.main != null)
+                brain = Camera.main.GetComponent<CinemachineBrain>();
+
+            float yaw = followTarget != null ? followTarget.eulerAngles.y : 0f;
+            angles = new LookAngles(yaw, 10f);
+            SetCursorLocked(true);
+        }
+
+        void OnDisable()
+        {
+            look?.Disable();
+            SetCursorLocked(false);
+        }
+
+        void Start()
+        {
+            ApplySettings();
+        }
+
+        void LateUpdate()
+        {
+            if (followTarget == null)
+            {
+                if (!warnedMissingTarget && Time.frameCount > 1)
+                {
+                    warnedMissingTarget = true;
+                    Debug.LogWarning("PlayerCameraRig: followTarget hâlâ atanmamış; kamera hareket etmiyor.", this);
+                }
+                return;
+            }
+            if (cameraTarget == null || normalCamera == null || aimCamera == null)
+                return;
+
+            HandleCursor();
+
+#if UNITY_EDITOR
+            // Editörde asset düzenlemesi Play modda hemen yansısın; build'de sadece Start'ta uygulanır.
+            if (config != null && !config.Settings.Equals(settings))
+                ApplySettings();
+#endif
+
+            bool aiming = inputReader != null && inputReader.IsAiming;
+            if (look != null && Cursor.lockState == CursorLockMode.Locked)
+                angles = LookAngles.Apply(angles, look.ReadValue<Vector2>(), settings, aiming);
+
+            var pivot = followTarget.position + Vector3.up * (settings.PivotHeight - followTargetHeight);
+            cameraTarget.SetPositionAndRotation(pivot, Quaternion.Euler(angles.Pitch, angles.Yaw, 0f));
+
+            // Priority bir struct alanı; int'ten örtük çevrim değeri etkinleştirir.
+            normalCamera.Priority = NormalPriority;
+            aimCamera.Priority = aiming ? AimPriority : InactivePriority;
+        }
+
+        void ApplySettings()
+        {
+            settings = config != null ? config.Settings : CameraSettings.Default;
+
+            Apply(normalCamera, normalFollow, settings.ShoulderOffset, settings.Distance, settings.Fov);
+            Apply(aimCamera, aimFollow, settings.AimShoulderOffset, settings.AimDistance, settings.AimFov);
+
+            if (brain != null)
+                brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, settings.AimBlendTime);
+        }
+
+        static void Apply(CinemachineCamera camera, CinemachineThirdPersonFollow follow, Vector3 shoulderOffset, float distance, float fov)
+        {
+            if (camera == null || follow == null)
+                return;
+
+            follow.ShoulderOffset = shoulderOffset;
+            follow.CameraDistance = distance;
+            var lens = camera.Lens;
+            lens.FieldOfView = fov;
+            camera.Lens = lens;
+        }
+
+        void HandleCursor()
+        {
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                SetCursorLocked(false);
+            else if (Cursor.lockState != CursorLockMode.Locked && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+                SetCursorLocked(true);
+        }
+
+        static void SetCursorLocked(bool locked)
+        {
+            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !locked;
+        }
+    }
+}

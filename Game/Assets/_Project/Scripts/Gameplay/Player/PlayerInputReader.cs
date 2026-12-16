@@ -24,6 +24,9 @@ namespace WaterWar.Gameplay.Player
             set => cameraTransform = value;
         }
 
+        /// <summary>Nişan tuşu şu an basılı mı. Salt okunur; kamera zoom'u için (action'ı okuyucu yönetir).</summary>
+        public bool IsAiming => aim != null && aim.IsPressed();
+
         void Reset()
         {
 #if UNITY_EDITOR
@@ -83,7 +86,7 @@ namespace WaterWar.Gameplay.Player
             {
                 Move = move != null ? move.ReadValue<Vector2>() : Vector2.zero,
                 Sprint = sprint != null && sprint.IsPressed(),
-                Aim = aim != null && aim.IsPressed(),
+                Aim = IsAiming,
                 Jump = jumpLatch.Consume(),
                 Yaw = ReadYaw(),
             };

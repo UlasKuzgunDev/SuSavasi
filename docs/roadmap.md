@@ -25,6 +25,7 @@ M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 - `WaterWar.Gameplay`: Unity'den ve ağdan bağımsız saf oynanış mantığı (saf C# sınıfları), EditMode testli. Tasarım değerleri ScriptableObject ayar dosyalarında.
 - `WaterWar.Networking`: bu mantığı Fish-Net ile sunucuda otoriter olarak çalıştırır, client'ta prediction için kullanır, durumu senkronize eder.
 - `WaterWar.Shared`: ikisinin ortak kullandığı küçük tipler.
+- `WaterWar.Client`: sadece client'ta çalışan kod (kamera, çevrimdışı deneme bileşeni; ileride HUD, efekt, ses). Networking buna bağlanmaz, sunucu derlemesine girmez.
 
 #### Görev dağılımı
 
