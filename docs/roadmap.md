@@ -36,8 +36,8 @@ M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 - [ ] N4 — Minimal maç akışı: bağlan → base'de doğ → rakibin taşı kırılıp rakip ölünce kazan.
 - [ ] PlayMode test assembly'si (netcode testleri için) ve Networking assembly'sinin Fish-Net'le ilk gerçek derlemesi (N1 içinde).
 
-**Süleyman — oynanış mantığı ve harita** (branch: `feature/gameplay-<konu>`; dokunduğu yerler: `Scripts/Gameplay/`, `Config/`, `Tests/EditMode/`, ana sahne)
-- [ ] G1 — Hareket ve üçüncü şahıs kamera: hareket hesabı saf C#, testli; Input System kontrolleri.
+**Süleyman — oynanış mantığı ve harita** (branch: `feature/gameplay-<konu>`; dokunduğu yerler: `Scripts/Gameplay/`, `Scripts/Client/` (kamera ve çevrimdışı deneme), `Config/`, `Tests/EditMode/`, ana sahne, `Scenes/MovementTest`)
+- [X] G1 — Hareket ve üçüncü şahıs kamera: hareket hesabı saf C#, testli; Input System kontrolleri. (PR #16, #20, #25; kararlar #14–#16. Netcode bağlantı noktaları: `PlayerMovement.Step`, `PlayerInputReader.Sample()`, `LocalPlayer.Set/Clear`. Deneme sahnesi: `Scenes/MovementTest`.)
 - [ ] G2 — Su tabancası mantığı: su miktarı, atış hızı, doldurma hızı (ScriptableObject).
 - [ ] G3 — Islaklık, hastalık ve can mantığı (GDD'ye göre); HUD'un okuyacağı değerleri baştan tanımla.
 - [ ] G4 — Taş ve depo mantığı: su üretimi, taşın canı, basılı tutarak doldurma, bekleme süresi formülü.
