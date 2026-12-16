@@ -33,7 +33,7 @@ M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 - [X] N1 — Fish-Net spike: lokal sunucu + 2 client, sunucu otoriter ve prediction'lı kapsül hareketi, Linux dedicated server derlemesi (FISHNET define'larının Server hedefinde de olduğunu kontrol et). Karar #12'nin kontrol noktası. (PR #12, #19. 1 sunucu + 2 client, 150 ms gecikme + %2 kayıpta kendi hareket anında, rakip akıcı: #12'nin hareket kısmı doğrulandı; mermi kısmı N2'de. Derleme: `NetBuild` → `Builds/LinuxServer`, `Builds/LinuxClient`, Mono.)
 - [X] N1.5 — G1'i ağa bağla: `NetPlayerMotor` → `PlayerMovement.Step` + `CharacterController`, girdi `PlayerInputReader.Sample()`, sahip oyuncu `LocalPlayer`'a kayıtlı, kamera `PlayerCameraRig`. (PR #27, #30.) Ölçüm (#16): `Unity.Cinemachine.dll` sunucu derlemesine giriyor (~0,5 MB, sunucu toplam 98 MB); `WaterWar.Client` sunucuda yok.
 - [ ] N2 — Ağ üzerinden su mermisi: client sadece ateş girdisi gönderir; sunucu mermiyi oluşturur, atış hızı/su miktarını doğrular, isabeti hesaplar.
-- [ ] N3 — Durum senkronizasyonu: ıslaklık, can, su, taşın canı, yeniden doğma (G2–G4 mantık sınıflarına bağlanır).
+- [ ] N3 — Durum senkronizasyonu: ıslaklık, can, su, taşın canı, yeniden doğma (G2–G4 mantık sınıflarına bağlanır). Kabul ölçütü: taş kırılma olayı mesafeden bağımsız bütün client'lara ulaşır (#21).
 - [ ] N4 — Minimal maç akışı: bağlan → base'de doğ → rakibin taşı kırılıp rakip ölünce kazan.
 - [ ] PlayMode test assembly'si (netcode testleri için). Networking assembly'sinin Fish-Net'le ilk gerçek derlemesi N1'de yapıldı; PlayMode testleri henüz yok.
 
@@ -49,7 +49,8 @@ M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 - [X] A2 — Su efektleri: su akışı, sıçrama, ıslak karakterden damlama (Particle System, Shader Graph). Prefab'lar ve kullanımı: `docs/assets.md` → Su efektleri (A2). Oyuna bağlama N2 (atış, mermi, isabet) ve G3'te (ıslaklık).
 - [X] A3 — HUD (uGUI): ıslaklık barı, can, su, yeniden doğma sayacı; önce sahte değerlerle, G3 sonrası gerçek değerlerle. HUD ve kullanımı: `docs/assets.md` → HUD (A3). Gerçek değerlere bağlama G3/N3'te (`PlayerHud.Set...`).
 - [X] A4 — Sesler: atış, ıslanma (taş kırılması sesi ertelendi; prefab hazır, ses dosyası G4 sırasında eklenecek). Ses akışı ve kullanımı: `docs/assets.md` → Ses efektleri (A4). Atış ve ıslanma sesleri efekt prefab'larında, ek bağlama gerekmez.
-- [ ] A4b — Taş kırılma sesi: `SFX_StoneBreak_01` üret, `Tools/Art/Create SFX` çalıştır.
+- [X] A4b — Taş kırılma sesi: haritadaki herkesin duyduğu 2D duyuru sesi (`SFX_StoneBreak`). Ses geçici; değişince aynı adla klasöre koyup `Tools/Art/Create SFX` çalıştır. Oyuna bağlama G4/N3'te; olay bütün oyunculara gitmeli (`docs/assets.md` → Ses efektleri (A4)).
+- [ ] A3b — Taş kırıldı HUD uyarısı: "[Takım] takımının taşı kırıldı", taş kırılma sesiyle aynı anda (#21). Önce sahte değerle; gerçek olaya bağlama G4/N3'te.
 
 #### Sıra ve bağımlılıklar
 - Hafta 1: N1 → N2 | G1 → G2 → G3 | A1 + A2

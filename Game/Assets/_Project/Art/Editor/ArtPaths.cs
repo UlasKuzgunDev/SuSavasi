@@ -9,6 +9,7 @@ namespace WaterWar.Art.Editor
         public const string AudioRoot = "Assets/_Project/Audio";
         public const string SfxFolder = AudioRoot + "/SFX";
         public const string MusicFolder = AudioRoot + "/Music";
+        public const string StoneBreakClipPrefix = "SFX_StoneBreak_";
         public const string TeamColorSlot = "M_TeamColor";
 
         public static string MaterialPath(string slotName) => MaterialsFolder + "/" + slotName + ".mat";

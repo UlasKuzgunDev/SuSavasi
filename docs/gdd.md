@@ -34,6 +34,7 @@ Su tabancası, su balonu gibi su tabanlı silahlarla insanların hayatta kalmaya
 - **Yeniden doğma:** Taşı sağlam olan takımın oyuncusu, bekleme süresi bitince kendi base'inde yeniden doğar. Taşı kırılan takım yeniden doğamaz.
 - **Bekleme süresi** (başlangıç değeri, ayar dosyasından değiştirilir): `5 sn + her 5 dakikada +3 sn`, en fazla 20 sn.
 - **Taş kırılınca:** Depoya su eklenmez; depoda kalan suyla idare edilir, sonra haritadan su toplanır.
+  - Haritadaki herkes taş kırılma sesini duyar (2D ses, mesafeden bağımsız) ve aynı anda ekranda "[Takım] takımının taşı kırıldı" uyarısı görür. Ayrı bir uyarı sesi yoktur.
 - **Maç sonu:**
   - 25. dakikada "Taşın kırılmasına son 5 dakika" uyarısı verilir.
   - Sonraki 5 dakikada bütün taşların su üretimi yavaş yavaş azalır.
