@@ -64,8 +64,8 @@ namespace WaterWar.Gameplay.Weapons
             HipSpreadDegrees = 2.5f,
             AimSpreadDegrees = 0f,
             WaterPerProjectile = 40,
-            MuzzleOffset = new Vector3(0.5f, 0.8f, 0.3f),
-            AimMuzzleOffset = new Vector3(0.5f, 0.8f, 0.3f),
+            MuzzleOffset = new Vector3(0.18f, 0.97f, 0.56f),
+            AimMuzzleOffset = new Vector3(0.14f, 1.11f, 0.64f),
             AimConvergenceDistance = 50f,
             MaxAimDistance = 100f,
         };
