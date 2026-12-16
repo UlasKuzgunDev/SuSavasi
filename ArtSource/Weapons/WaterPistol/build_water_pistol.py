@@ -5,7 +5,8 @@
 #   blender.exe --background --factory-startup --python build_water_pistol.py
 #   blender.exe --background --factory-startup --python build_water_pistol.py -- --render-dir <dir> --fbx <path>
 #
-# Model space: Blender Z up, +Y forward (muzzle direction), 1 unit = 1 m.
+# Model space: Blender Z up, -Y forward (muzzle direction, which Unity imports as +Z), 1 unit = 1 m.
+# Parts are authored facing +Y and turned around in mesh_object, like the player script.
 # Root origin = the point where the hand holds the grip.
 import argparse
 import math
@@ -23,11 +24,18 @@ DEFAULT_FBX = os.path.join(
 )
 
 COLORS = {
-    "M_PistolBody": (0.24, 0.27, 0.50, 1.0),    # muted slate blue, not a team color
+    "M_TeamColor": (0.78, 0.78, 0.78, 1.0),    # light gray, Unity replaces it per team
     "M_PistolTank": (0.42, 0.84, 0.92, 1.0),    # light cyan
     "M_PistolCap": (0.93, 0.90, 0.82, 1.0),     # warm off-white
     "M_PistolDetail": (0.16, 0.17, 0.22, 1.0),  # dark charcoal
 }
+
+
+def is_inside_repo(path):
+    try:
+        return os.path.commonpath([path, REPO_ROOT]) == REPO_ROOT
+    except ValueError:
+        return False  # Different drive: cannot be inside the repo.
 
 
 def parse_args():
@@ -39,7 +47,7 @@ def parse_args():
     args.fbx = os.path.abspath(args.fbx)
     if args.render_dir:
         args.render_dir = os.path.abspath(args.render_dir)
-        if os.path.commonpath([args.render_dir, REPO_ROOT]) == REPO_ROOT:
+        if is_inside_repo(args.render_dir):
             parser.error("--render-dir must be outside the repository")
     return args
 
@@ -59,6 +67,7 @@ def make_material(name):
 
 
 def mesh_object(name, bm, material, parent):
+    bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi, 3, 'Z'))
     bm.normal_update()
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
@@ -132,7 +141,7 @@ def build_body(mats, root):
                  material_index=1)
     add_box(bm, (0.014, 0.014, 0.034), Vector((0, 0.040, -0.003)), rot_x=-15, bevel=0.002,
             material_index=1)
-    return mesh_object("Body", bm, mats["M_PistolBody"], root)
+    return mesh_object("Body", bm, mats["M_TeamColor"], root)
 
 
 def build_grip(mats, root):
@@ -140,7 +149,7 @@ def build_grip(mats, root):
     add_box(bm, (0.058, 0.074, 0.118), Vector((0, -0.075, -0.034)), rot_x=-14, bevel=0.007)
     add_box(bm, (0.060, 0.078, 0.014), Vector((0, -0.0925, -0.0885)), rot_x=-14, bevel=0.002,
             material_index=1)
-    return mesh_object("Grip", bm, mats["M_PistolBody"], root)
+    return mesh_object("Grip", bm, mats["M_TeamColor"], root)
 
 
 def build_pistol():
@@ -159,7 +168,7 @@ def build_pistol():
     muzzle.empty_display_size = 0.03
     bpy.context.scene.collection.objects.link(muzzle)
     muzzle.parent = root
-    muzzle.location = (0, 0.182, 0.045)
+    muzzle.location = (0, -0.182, 0.045)
     return root
 
 
@@ -233,11 +242,11 @@ def setup_render_scene():
 def render_previews(render_dir):
     os.makedirs(render_dir, exist_ok=True)
     cam = setup_render_scene()
-    target = Vector((0.0, 0.03, 0.045))
+    target = Vector((0.0, -0.03, 0.045))
     views = {
-        "side": ((0.9, 0.03, 0.04), True, 0.56),
-        "three_quarter": ((0.55, 0.75, 0.38), False, 0.0),
-        "top": ((0.0, 0.03, 0.9), True, 0.56),
+        "side": ((0.9, -0.03, 0.04), True, 0.56),
+        "three_quarter": ((-0.55, -0.75, 0.38), False, 0.0),
+        "top": ((0.0, -0.03, 0.9), True, 0.56),
     }
     for name, (loc, ortho, ortho_scale) in views.items():
         cam.location = loc
