@@ -1,0 +1,17 @@
+{
+    "name": "WaterWar.Client.LookDev",
+    "rootNamespace": "WaterWar.Client.LookDev",
+    "references": [
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": ["!UNITY_SERVER"],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
