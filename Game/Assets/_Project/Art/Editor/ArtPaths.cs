@@ -3,6 +3,7 @@ namespace WaterWar.Art.Editor
     public static class ArtPaths
     {
         public const string ArtRoot = "Assets/_Project/Art";
+        public const string CharactersFolder = ArtRoot + "/Characters";
         public const string MaterialsFolder = ArtRoot + "/Materials";
         public const string TeamMaterialsFolder = MaterialsFolder + "/Team";
         public const string TeamColorSlot = "M_TeamColor";
