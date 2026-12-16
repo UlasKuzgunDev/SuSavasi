@@ -8,7 +8,42 @@ Görsel tarz ve kararlar için bkz. `gdd.md` (Art ve ses yönü) ve `decisions.m
 3. **Görselden 3D'ye:** Görseli 3D üreten araçlara ver. Aynı görseli 2–3 araçta deneyip karşılaştır.
 4. **Blender'da temizlik:** Poligonu düşür (Decimate), ölçeği ve pivot noktasını düzelt, dokuyu sadeleştir, gereksiz parçaları sil.
 5. **Rig ve animasyon** (sadece karakter): Otomatik rig ve hazır insan animasyonları.
-6. **Motora aktarma:** Dosya formatı ve klasör yapısı tech stack kararından sonra yazılacak.
+6. **Motora aktarma:** Aşağıdaki "Motora aktarma kuralları"na göre.
+
+A1'de bu akışın yanında iki yol daha denendi: modeli Blender Python script'iyle kodla üretmek ve ChatGPT'de GPT Astra ile doğrudan 3D model üretmek. Sonuçlar "A1 sonuçları" bölümünde. Hangi yolla devam edileceği ekip kararı bekliyor.
+
+## Motora aktarma kuralları
+- **Format:** Unity'ye sadece FBX girer. `.blend` ve diğer kaynak dosyalar `Game/Assets` içine konmaz (Unity `.blend`'i içe aktarmak için Blender ister; CI'da Blender yok). Kaynaklar ve onları FBX'e çeviren Blender script'leri repo kökündeki `ArtSource/` klasöründe durur (bkz. `ArtSource/README.md`).
+- **Klasörler:** `Game/Assets/_Project/Art/Characters/<Ad>/`, `Art/Weapons/<Ad>/`, materyaller `Art/Materials/`, takım materyalleri `Art/Materials/Team/`.
+- **Ölçek ve yön:** 1 birim = 1 m. Unity'de ileri +Z, yukarı +Y; kök objede rotation 0, scale 1. Blender'da model -Y'ye bakar ve FBX `axis_forward='-Z'`, `axis_up='Y'`, `bake_space_transform=True` ile dışa aktarılır.
+- **Pivot:** Karakterde ayakların arasında, yerde. Silahta elin tuttuğu yerde (kabzanın üstü). Silahta namlunun ucunda `Muzzle` adlı boş obje bulunur; mermi buradan çıkar.
+- **Materyaller:** Doku yerine düz renkli materyaller. Materyal slotunun adı `Art/Materials/` altındaki materyalin adıyla aynı olur; `Art/Editor/ModelMaterialPostprocessor.cs` içe aktarmada eşleştirir. Eksik materyalleri Unity'de **Tools → Art → Create Materials** oluşturur.
+- **Takım rengi:** Adı `M_TeamColor` olan her slot (karakter ve silah) oyunda takım materyaliyle (`Art/Materials/Team/`) değiştirilir.
+- **Karakter rig'i:** `Art/Characters/` altındaki modeller içe aktarılırken `Art/Editor/CharacterImportPostprocessor.cs` ile Humanoid ayarlanır; `Idle` ve `Run` klipleri döngüye alınır. Klip ayarları Inspector'dan değil bu script'ten değiştirilir.
+- **FBX'i sadece model değişince commit'le:** Her export, model aynı olsa da farklı byte'lar üretir; gereksiz commit LFS kotasını yer.
+
+## A1 sonuçları
+M1, 2026-12-16. Hedef: su tabancası ve karakteri modelden Unity'ye kadar getirmek.
+
+| Asset | Yöntem | Sonuç | Not |
+|---|---|---|---|
+| Su tabancası (ilk sürüm) | Blender Python script'i (Claude ajanı yazdı) | 524 tris; çalıştı, kaldırıldı | Basit ve kutu gibi. Üç denemede çıktı. İlk export Unity'de ters yöne bakıyordu (eksen hatası), sonradan düzeltildi. |
+| Su tabancası (şu anki) | ChatGPT, GPT Astra → `.glb` → dönüştürme script'i (`convert_water_pistol.py`) | 1206 tris; kullanılıyor | Görsel olarak script'le yapılandan açıkça daha iyi. Gövde, tank ve kapak ayrı ve doğru adlı geldi, ölçek tutuyordu. Kabza gövdeyle tek parça. |
+| Karakter | Blender Python script'i | 3332 tris, 1,8 m; kullanılıyor | Stil rehberindeki manken figürüne uyuyor. Eller ve omuzlar basit. |
+| Karakter rig'i ve animasyon | Blender Python script'i: 21 kemik, script'le ağırlık, Idle (2 sn) ve Run (0,67 sn) | Unity'de Humanoid olarak tanındı | Unity'nin Humanoid eşlemesi kemik yüksekliklerine çok hassas; doğru değerler deneme yanılmayla bulundu. En geniş adımda kalça ile uyluk hafifçe iç içe giriyor. |
+
+Öğrenilenler:
+- Kodla üretim basit, geometrik objelerde hızlı ve tekrarlanabilir; ölçek, pivot ve üçgen sayısı baştan doğru çıkıyor. Organik ve detaylı şekillerde görünüşü zayıf kalıyor.
+- GPT Astra (ChatGPT) daha iyi görünen bir model verdi. Projeye uydurmak için yine bir dönüştürme script'i gerekti (pivot, `Muzzle`, yön, materyal adları).
+- Görselden 3D'ye araçlar (asıl planlanan akış) A1'de denenmedi; ekipte bu araçların aboneliği yok.
+- Eksen yönü en kolay atlanan hata: her yeni asset'te Unity'de `Muzzle`/yön kontrolü yapılmalı.
+- Unity'deki elle yapılan işler (materyal oluşturma ve bağlama, Humanoid ayarı) Editor script'leriyle otomatiğe bağlandı.
+
+Açık konular:
+- **Yöntem kararı (ekip):** Asset'ler kodla mı, GPT Astra ile mi, ikisinin karışımıyla mı (ör. silah ve objeler Astra, karakter rig'i script) üretilecek? Karar `decisions.md`'ye yazılır; #10'u etkiler.
+- **Silah parçaları (M2):** GDD'deki parça sistemi kabzayı ayrı parça olarak sayıyor; Astra tabancasında kabza gövdeyle tek parça. M2'de ayrılması gerekebilir.
+- **Tam animasyon seti:** GDD'deki hareketler (yürüme, geri/yan yürüme, zıplama, nişan alma) için animasyonlar M1 görevlerinde yok; kimin yapacağı belirlenmeli.
+- **CI testi önerisi:** Karakterin Humanoid kaldığını ve Idle/Run kliplerinin varlığını kontrol eden bir EditMode testi, kemik yükseklikleri bozulursa bunu yakalar. `Tests/EditMode` Süleyman'ın alanında; birlikte karar verilmeli.
 
 ## Bütçeler (başlangıç tahmini, motor seçilince ve testten sonra güncellenecek)
 | Asset | Üçgen (tris) sınırı | Doku boyutu |
@@ -90,3 +125,6 @@ Repo public: buraya giren her asset dağıtılmış sayılır. Bir aracı kullan
 
 | Asset | Araç / kaynak | Plan (ücretsiz / ücretli) | Ticari kullanım | Repoda dağıtım | Not |
 |---|---|---|---|---|---|
+| Su tabancası (`ArtSource/Weapons/WaterPistol/AquaPop.glb`, `WaterPistol.fbx`) | ChatGPT, GPT Astra (yapay zeka üretimi) | Ekip üyesinin ChatGPT hesabı | Evet | Evet | OpenAI Kullanım Şartları (1 Ocak 2026): çıktının sahibi kullanıcıdır, haklar kullanıcıya devredilir. Tek kısıt: yapay zeka çıktısı insan yapımı gibi gösterilmez. Şartlar 2026-12-16'da okundu: https://openai.com/policies/terms-of-use/ |
+| Karakter (`Player.fbx`), rig ve animasyonlar | Blender Python script'i (`ArtSource/Characters/Player/build_player.py`), Claude ajanı yazdı | Ücretsiz (Blender) | Evet | Evet | Kendi üretimimiz; dış kaynak yok. |
+| Materyaller (`Art/Materials/`) | Unity, Editor script'i | Ücretsiz | Evet | Evet | Kendi üretimimiz. |
