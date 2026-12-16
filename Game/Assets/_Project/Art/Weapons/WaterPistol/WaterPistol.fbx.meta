@@ -9,21 +9,6 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: M_PistolBody
     second: {fileID: 2100000, guid: e3718664fa2bba2489843b8bb1e56260, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_PistolCap
-    second: {fileID: 2100000, guid: f84a395d4b7cfbf4ab5adae1bafed380, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_PistolDetail
-    second: {fileID: 2100000, guid: 10355fd771aaf774799d9d17519b7bbd, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_PistolTank
-    second: {fileID: 2100000, guid: 56005b899d628334ebf424b5cd13dfcf, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
