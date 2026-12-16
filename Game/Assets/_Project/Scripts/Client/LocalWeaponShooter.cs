@@ -41,10 +41,6 @@ namespace WaterWar.Client
         [Tooltip("Verilirse HUD'da görsel namlu ile mantık namlusu arasındaki mesafe gösterilir.")]
         [SerializeField] PistolVisual pistolVisual;
 
-        [Header("GEÇİCİ: doldurma tuşu (depo sistemi gelince kalkacak)")]
-        [Tooltip("R tuşu basılıyken tick başına eklenen su. GEÇİCİ: gerçek doldurma depoda E'ye basılı tutmaktır (G4).")]
-        [SerializeField] int temporaryRefillPerTick = 40;
-
         readonly List<Live> live = new List<Live>();
         readonly RaycastHit[] hitBuffer = new RaycastHit[RaycastBufferSize];
 
@@ -92,7 +88,7 @@ namespace WaterWar.Client
         void Update()
         {
             var keyboard = Keyboard.current;
-            // GEÇİCİ: R = depodan doldurma yerine geçer.
+            // GEÇİCİ: R = depodan doldurma yerine geçer (hız: WeaponSettings.RefillPerTick).
             refillHeld = keyboard != null && keyboard.rKey.isPressed;
             if (keyboard != null && keyboard.backspaceKey.wasPressedThisFrame)
             {
@@ -105,7 +101,7 @@ namespace WaterWar.Client
         void OnTick()
         {
             if (refillHeld)
-                state = WeaponMath.AddWater(state, temporaryRefillPerTick, settings);
+                state = WeaponMath.Refill(state, settings);
 
             StepProjectiles();
 
