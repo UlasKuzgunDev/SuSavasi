@@ -13,6 +13,7 @@ namespace WaterWar.Art.Editor
         public const string NoonName = "Noon";
         public const string AfternoonName = "Afternoon";
         public const string OvercastName = "Overcast";
+        public const string StylizedName = "Stylized";
 
         public static string ProfilePath(string mood) => ArtPaths.LookDevVolumesFolder + "/VP_LookDev_" + mood + ".asset";
         public static string MoodPath(string mood) => ArtPaths.LookDevMoodsFolder + "/Mood_" + mood + ".asset";
@@ -102,6 +103,32 @@ namespace WaterWar.Art.Editor
                     mood.fogDensity = 0.012f;
                     mood.skyTint = new Color(0.60f, 0.64f, 0.70f);
                     mood.skyExposure = 1.0f;
+                });
+
+            // Stylized: Neutral keeps hues (ACES shifts team pink/green/yellow); high bloom threshold limits glow to emissives and the sun.
+            CreateMood(StylizedName,
+                new PostSettings
+                {
+                    BloomThreshold = 1.15f, BloomIntensity = 0.35f, BloomScatter = 0.6f, BloomTint = new Color(0.95f, 0.98f, 1f),
+                    Contrast = 10f, Saturation = 12f, PostExposure = 0f, ColorFilter = Color.white,
+                    Temperature = 6f, Tint = 0f, VignetteIntensity = 0.2f,
+                },
+                mood =>
+                {
+                    mood.displayName = StylizedName;
+                    mood.sunEuler = new Vector3(46f, -34f, 0f);
+                    mood.sunColor = new Color(1f, 0.93f, 0.80f);
+                    mood.sunIntensity = 1.7f;
+                    mood.ambientSky = new Color(0.58f, 0.74f, 1f);
+                    mood.ambientEquator = new Color(0.68f, 0.79f, 0.94f);
+                    mood.ambientGround = new Color(0.44f, 0.47f, 0.42f);
+                    mood.fogColor = new Color(0.74f, 0.88f, 1f);
+                    mood.linearFog = true;
+                    mood.fogStart = 30f;
+                    mood.fogEnd = 170f;
+                    mood.skyTint = new Color(0.17f, 0.42f, 0.95f);
+                    mood.skyHorizon = new Color(0.74f, 0.88f, 1f);
+                    mood.skyExposure = 1f;
                 });
 
             AssetDatabase.SaveAssets();

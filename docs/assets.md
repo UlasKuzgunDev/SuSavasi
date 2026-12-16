@@ -31,6 +31,7 @@ M1, 2026-12-16. Hedef: su tabancası ve karakteri modelden Unity'ye kadar getirm
 |---|---|---|---|
 | Su tabancası (ilk sürüm) | Blender Python script'i (Claude ajanı yazdı) | 524 tris; çalıştı, kaldırıldı | Basit ve kutu gibi. Üç denemede çıktı. İlk export Unity'de ters yöne bakıyordu (eksen hatası), sonradan düzeltildi. |
 | Su tabancası (şu anki) | ChatGPT, GPT Astra → `.glb` → dönüştürme script'i (`convert_water_pistol.py`) | 1206 tris; kullanılıyor | Görsel olarak script'le yapılandan açıkça daha iyi. Gövde, tank ve kapak ayrı ve doğru adlı geldi, ölçek tutuyordu. Kabza gövdeyle tek parça. |
+| Su tabancası (HQ deneyi) | GPT Astra → `SplashRush.glb` → `ArtSource/LookDev/WaterPistolHQ/convert_water_pistol_hq.py` | 9252 tris, 11 materyal, 3 doku (1024², BaseColor/Normal/MetallicSmoothness, ortak atlas); deney, oyunda kullanılmıyor | Gövde, takım rengi, kabza, tetik, tank, kapak ayrı parça. Dokulu; "doku yerine düz renk" kuralına aykırı. |
 | Karakter | Blender Python script'i | 3332 tris, 1,8 m; kullanılıyor | Stil rehberindeki manken figürüne uyuyor. Eller ve omuzlar basit. |
 | Karakter rig'i ve animasyon | Blender Python script'i: 21 kemik, script'le ağırlık, Idle (2 sn), Run (0,67 sn) ve Aim (1 sn, sadece üst gövde; sonradan eklendi) | Unity'de Humanoid olarak tanındı | Unity'nin Humanoid eşlemesi kemik yüksekliklerine çok hassas; doğru değerler deneme yanılmayla bulundu. En geniş adımda kalça ile uyluk hafifçe iç içe giriyor. |
 
@@ -46,6 +47,26 @@ Açık konular:
 - **Silah parçaları (M2):** GDD'deki parça sistemi kabzayı ayrı parça olarak sayıyor; Astra tabancasında kabza gövdeyle tek parça. M2'de ayrılması gerekebilir.
 - **Tam animasyon seti:** GDD'deki hareketler (yürüme, geri/yan yürüme, zıplama, nişan alma) için animasyonlar M1 görevlerinde yok; kimin yapacağı belirlenmeli.
 - **CI testi önerisi:** Karakterin Humanoid kaldığını ve Idle/Run/Aim kliplerinin varlığını kontrol eden bir EditMode testi, kemik yükseklikleri bozulursa bunu yakalar. `Tests/EditMode` Süleyman'ın alanında; birlikte karar verilmeli.
+
+## Look-dev deneyi: HQ tabanca
+Deney, oyunun asset'i değil. Model `Art/LookDev/WaterPistolHQ/` altında durur (`WaterPistol.fbx`'in yerine geçmedi). Unity'de `Tools/Art/Create HQ Pistol (LookDev)` URP Lit materyallerini (`M_HQ_*`), takım varyantlarını (`M_HQ_TeamColor_Pink/Green/Yellow`) ve prefab'ı üretir; `Tools/Art/Place HQ Pistol In Stylized Scene` sahnedeki `HQ Pistol Slot`'a koyar.
+
+Oyuna almak için gerekenler:
+- **Takım kararı:** Model dokulu, mevcut kural düz renk. Ekip dokulu asset'e karar vermeli (`decisions.md`).
+- **`MuzzleOffset` / `AimMuzzleOffset` yeniden ölçülmeli:** HQ tabancada `Muzzle`, pivota (kabza üstü) göre (0, 0,0081, 0,2632) (sağ, yukarı, ileri). Mevcut tabancayla aynı pivot kuralı, ama namlu 0,26 m ileride ve ucu hafif yukarıda; ayar dosyasındaki değerler farklı bir tabanca için hesaplanmıştı.
+- **Hortum kapak çapası:** Son çapa `WeaponSocket`'e göre (0, 0,167, 0,043) idi (eski tabanca kapağı). HQ kapağın üstü (0, 0,1076, 0,0355); `WaterHose` `Anchor Specs` #6 ve #7 buna göre güncellenmeli (#6, kapağın ~4 cm üstü ve geri).
+- Tank şeffaf (`M_HQ_Lagoon`, alfa 0,63); sunucu derlemesine girmemeli (zaten sadece client).
+
+### Önerilen asset bütçesi (deneme, ekip onayı bekliyor)
+
+| Tür | Üçgen | Materyal | LOD |
+|---|---|---|---|
+| Karakter | 15–30k | 1–2 | Evet |
+| Ana silah | 8–15k | 1–2 | Evet |
+| Büyük obje (taş, depo, bina) | 5–15k | 1–3 | Evet |
+| Küçük obje (kaya, sandık, çit) | 0,5–3k | 1 | Gerekirse |
+
+HQ tabancada 11 materyal tek doku atlasını paylaşıyor; oyuna alınırsa 1–2 materyale birleştirilir. LOD'lar oyuna alınırken Blender script'iyle üretilir.
 
 ## Su efektleri (A2)
 Efekt prefab'ları `Art/Effects/Prefabs/` altındadır ve Unity'de `Tools/Art/Create Water FX` menüsüyle oluşturulur. Menü eksik olanı oluşturur, var olanı ezmez; bir prefab'ı baştan üretmek için önce onu silin. Parçacık materyali `Art/Effects/Materials/M_WaterParticle` (Shader Graph: `Art/Effects/Shaders/SG_WaterParticle`); menü onu bulamazsa ya da shader'ı hatalıysa yedek materyalle devam eder ve konsola uyarı yazar. Deneme sahnesi `Scenes/ArtWaterFx` (`Tools/Art/Create Water FX Test Scene`); build listesine eklenmez, içindeki önizleme bileşeni sadece editörde derlenir.
@@ -144,6 +165,16 @@ Kurallar:
 - 30. dakikada bütün taşlar aynı anda kırılır (GDD); aynı anda en fazla 2 taş sesi çalar. O ana özel bir ses gerekip gerekmediğine playtest'te karar verilir.
 - AudioMixer henüz yok; ayarlar menüsünde ses düzeyi gerektiğinde eklenir.
 
+## Look-dev (deneme)
+Deneysel, oyun kuralı değil: ekip stil kararını vermeden farklı görünüşleri yan yana denemek için. Her şey `Art/LookDev/`, `Art/Editor/LookDev*`, `Scripts/Client/LookDev/` ve `Scenes/ArtLookDev*` altındadır; paylaşılan URP ayarlarına, oyun sahnelerine ve oynanış koduna dokunmaz.
+
+- `Tools/Art/Create LookDev Scene`: toon deneyi (`Scenes/ArtLookDev`).
+- `Tools/Art/Create Stylized LookDev Scene`: yumuşak ışıklı, canlı renkli stilize deney (`Scenes/ArtLookDevStylized`); materyalleri (`M_*_Stylized`), prosedürel dokuları (`Art/LookDev/Textures`: çim, taş, ahşap), gökyüzünü (`M_LookDevSkyStylized`) ve `Stylized` ruh halini de üretir; var olan hiçbir dosyayı ezmez. Sahnede 3 takım oyuncusu (hortum ve tabanca ile), su efekti önizlemesi, yer tutucu taş ve mevcut tabancanın yanında gelecekteki yüksek kaliteli tabanca için boş bir kaide (`HQ Pistol Slot`) vardır.
+- Ayrı menüler: `Create LookDev Materials`, `Create LookDev Moods`, `Create LookDev Textures`, `Create LookDev Stylized Assets`.
+- Sahneyi Play moduna alınca: `1`-`4` ruh hali (Stylized, Noon, Afternoon, Overcast), `T` materyal modu (Original, Toon, Stylized), sürükle/ok tuşları yörünge, tekerlek yakınlaştırma, `P`/`F12` ekran görüntüsü (editörde `LookDevScreenshots` klasörüne, repo dışına), `H` kısayol listesi.
+- `Tools/Art/Capture Stylized LookDev Shots`: Play moduna girmeden sabit bakış açılarından görüntü alır; çıktı klasörünü `LOOKDEV_SHOT_DIR` ortam değişkeni belirler. Komut satırında `-nographics` olmadan çalıştırılmalıdır.
+- Shader'lar: `WaterWar/LookDevToon` (bant gölgeli), `WaterWar/LookDevStylized` (yumuşak sarma ışığı, soğuk gölge tonu, kenar ışığı, yumuşak speküler, normal/pürüzlülük/emisyon haritası, isteğe bağlı dünya UV'si), `WaterWar/LookDevSky` (gradyan gökyüzü, güneş, bulutlar). Hepsi Forward+ ve SRP Batcher uyumludur.
+
 ## Bütçeler (başlangıç tahmini, motor seçilince ve testten sonra güncellenecek)
 | Asset | Üçgen (tris) sınırı | Doku boyutu |
 |---|---|---|
@@ -225,6 +256,7 @@ Repo public: buraya giren her asset dağıtılmış sayılır. Bir aracı kullan
 | Asset | Araç / kaynak | Plan (ücretsiz / ücretli) | Ticari kullanım | Repoda dağıtım | Not |
 |---|---|---|---|---|---|
 | Su tabancası (`ArtSource/Weapons/WaterPistol/AquaPop.glb`, `WaterPistol.fbx`) | ChatGPT, GPT Astra (yapay zeka üretimi) | Ekip üyesinin ChatGPT hesabı | Evet | Evet | OpenAI Kullanım Şartları (1 Ocak 2026): çıktının sahibi kullanıcıdır, haklar kullanıcıya devredilir. Tek kısıt: yapay zeka çıktısı insan yapımı gibi gösterilmez. Şartlar 2026-12-16'da okundu: https://openai.com/policies/terms-of-use/ |
+| Su tabancası (`ArtSource/LookDev/WaterPistolHQ/SplashRush.glb`, `Art/LookDev/WaterPistolHQ/` (look-dev deneyi, oyunda kullanılmıyor)) | ChatGPT, GPT Astra (yapay zeka üretimi) | Ekip üyesinin ChatGPT hesabı | Evet | Evet | OpenAI Kullanım Şartları (1 Ocak 2026): çıktının sahibi kullanıcıdır, haklar kullanıcıya devredilir. Tek kısıt: yapay zeka çıktısı insan yapımı gibi gösterilmez. Şartlar 2026-12-16'da okundu: https://openai.com/policies/terms-of-use/ |
 | Karakter (`Player.fbx`), rig ve animasyonlar | Blender Python script'i (`ArtSource/Characters/Player/build_player.py`), Claude ajanı yazdı | Ücretsiz (Blender) | Evet | Evet | Kendi üretimimiz; dış kaynak yok. |
 | Materyaller (`Art/Materials/`) | Unity, Editor script'i | Ücretsiz | Evet | Evet | Kendi üretimimiz. |
 | Su efektleri (`Art/Effects/`: prefab'lar, `T_WaterDroplet`, materyaller) | Unity, Editor script'i (`WaterFxCreator.cs`) | Ücretsiz | Evet | Evet | Kendi üretimimiz; doku script'le üretiliyor. |
