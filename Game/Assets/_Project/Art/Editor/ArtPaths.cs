@@ -11,6 +11,11 @@ namespace WaterWar.Art.Editor
         public const string MusicFolder = AudioRoot + "/Music";
         public const string StoneBreakClipPrefix = "SFX_StoneBreak_";
         public const string TeamColorSlot = "M_TeamColor";
+        public const string LookDevRoot = ArtRoot + "/LookDev";
+        public const string LookDevMaterialsFolder = LookDevRoot + "/Materials";
+        public const string LookDevVolumesFolder = LookDevRoot + "/Volumes";
+        public const string LookDevMoodsFolder = LookDevRoot + "/Moods";
+        public const string LookDevShaderPath = LookDevRoot + "/Shaders/LookDevToon.shader";
 
         public static string MaterialPath(string slotName) => MaterialsFolder + "/" + slotName + ".mat";
     }
