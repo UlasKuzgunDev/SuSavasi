@@ -15,13 +15,7 @@ MonoBehaviour:
   Settings:
     LookSensitivity: 0.1
     AimSensitivityMultiplier: 0.6
-    MinPitch: -40
-    MaxPitch: 70
-    ShoulderOffset: {x: 0.6, y: 0, z: 0}
-    PivotHeight: 1.6
-    Distance: 3.5
     Fov: 60
-    AimDistance: 1.6
-    AimShoulderOffset: {x: 0.7, y: 0, z: 0}
     AimFov: 45
     AimBlendTime: 0.15
+  Geometry: {fileID: 11400000, guid: 6c31d1518b6db44429bb4e77a08f63b1, type: 2}
