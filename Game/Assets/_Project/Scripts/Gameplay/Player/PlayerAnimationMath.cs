@@ -57,5 +57,22 @@ namespace WaterWar.Gameplay.Player
             float runMultiplier = Mathf.Clamp(speed / referenceRunSpeed, minMultiplier, maxMultiplier);
             return Mathf.Lerp(1f, runMultiplier, RunBlend(speed, runBlendSpeed));
         }
+
+        /// <summary>
+        /// Nişan katmanı ağırlığını hedefe doğru doğrusal ilerletir (0..1). <paramref name="blendTime"/> 0 → 1 geçiş süresidir (sn);
+        /// sıfır veya negatifse hedefe atlar. Negatif/NaN deltaTime ağırlığı değiştirmez.
+        /// </summary>
+        public static float AimWeightStep(float current, bool aiming, float deltaTime, float blendTime)
+        {
+            float target = aiming ? 1f : 0f;
+            current = float.IsNaN(current) ? 0f : Mathf.Clamp01(current);
+
+            if (blendTime <= 0f)
+                return target;
+            if (float.IsNaN(deltaTime) || deltaTime <= 0f)
+                return current;
+
+            return Mathf.MoveTowards(current, target, deltaTime / blendTime);
+        }
     }
 }
