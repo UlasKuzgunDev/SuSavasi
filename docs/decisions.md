@@ -14,6 +14,19 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 
 ---
 
+### #16 — Client'a özel kod `WaterWar.Client` assembly'sinde; yerel oyuncu `LocalPlayer` üzerinden bulunur
+- Tarih: 2026-12-16
+- Durum: Kabul edildi
+- Bağlam: G1 kamerası Cinemachine kullanıyor. Kamera `WaterWar.Gameplay` içinde kalsaydı, Gameplay'e bağlı olan Networking ve sunucu tarafı da Cinemachine'e bağımlı olurdu; ileride HUD, efekt ve ses gibi sadece client'ta çalışan kodlar da aynı yere girerdi. Ayrıca ağlı oyunda karakteri sunucu oluşturduğu için kameranın "yerel oyuncu hangisi?" sorusuna bir cevap bulması gerekiyor; Networking ise client koduna bağlanmamalı. Süleyman ve Ulaş birlikte karar verdi.
+- Karar:
+  - Sadece client'ta çalışan kod `WaterWar.Client` assembly'sinde (`Scripts/Client/`) durur: kamera (`PlayerCameraRig`, `CameraConfig`, `LookAngles`), çevrimdışı deneme bileşeni `LocalPlayerMotor`; ileride HUD, efekt ve ses. Asmdef'te `!UNITY_SERVER` kısıtı vardır, sunucu derlemesine girmez.
+  - Bağımlılık yönü: Client → Gameplay, Shared. Networking ve Gameplay, Client'a bağlanmaz.
+  - `PlayerInputReader` Gameplay'de kalır (#15; netcode onu kullanır).
+  - Yerel oyuncu için Gameplay'de küçük bir buluşma noktası olur: `LocalPlayer` (yerel oyuncunun Transform'u ve `PlayerInputReader`'ı + değişince haber veren bir olay). Ağlı oyunda netcode, sahibi olduğu karakter oluşunca `LocalPlayer`'a kaydeder, yok olunca temizler; çevrimdışı sahnede bunu `LocalPlayerMotor` yapar. Kamera `LocalPlayer`'ı dinleyip kaydedilen karakteri takip eder.
+  - Ağ prefab'larına (NetworkObject) Client bileşeni konmaz; kamera ayrı prefab olarak sadece client'ta bulunur. Aksi halde `!UNITY_SERVER` yüzünden sunucuda eksik script uyarısı çıkar.
+- Alternatifler: Kamerayı Gameplay'de bırakmak (sunucu tarafı client koduna ve Cinemachine'e bağımlı olur, reddedildi); `!UNITY_SERVER` kısıtı olmadan ayrı assembly (bağımlılık ayrılır ama client kodu sunucu derlemesine yine girer, reddedildi); Networking'in kamerayı doğrudan bağlaması (Networking'i Client'a bağlar, ayrımı bozar, reddedildi); kameranın sahnede "Player" etiketiyle oyuncuyu araması (ağda birden fazla oyuncu olduğu için hangisinin yerel olduğunu bilemez, reddedildi).
+- Sonuçları: Cinemachine paketinin kendi DLL'i sunucu derlemesine yine de girebilir (paket assembly'si bizim kontrolümüzde değil); gerçek etkisini Ulaş sunucu derleme boyutunu ölçerek doğrular. Editörün aktif platformu Dedicated Server yapılırsa Client derlenmez ve ona bağlı EditMode testleri çalışmaz; testler normal platformda çalıştırılır. Netcode, N1'de `LocalPlayer`'a kayıt ve temizleme çağrılarını ekler.
+
 ### #15 — Girdi okuyucu Gameplay'de bir kez yazılır, ne zaman okunacağına netcode karar verir
 - Tarih: 2026-12-16
 - Durum: Kabul edildi
