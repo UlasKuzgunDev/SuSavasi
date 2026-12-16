@@ -98,6 +98,7 @@ Su tabancası, su balonu gibi su tabanlı silahlarla insanların hayatta kalmaya
 ## Art ve ses yönü
 - **Tarz:** Stilize, rengarenk, low-poly'ye yakın; düz veya basit dokulu, yumuşak hatlı, abartılı oranlar.
 - **Karakterler:** İnsanı andıran, eksik parçası olmayan sade figürler. Tek karakter modeli; takım rengi materyal/renk değişimiyle verilir.
+- **Silahlar:** Silah, onu tutan oyuncunun takım rengini alır; silah el değiştirince (ör. düşen silahı rakip alınca) rengi de değişir.
 - **Su:** Parlak, yarı saydam camgöbeği. Hiçbir takım rengi suyla karışacak tonda seçilmez.
 - **Takım renkleri:** Beyaz, Pembe, Yeşil, Kırmızı, Sarı. Renk körlüğü için her takımın renginin yanında bir sembolü de olur.
 - **Üretim:** Asset'lerin çoğu yapay zeka araçlarıyla üretilir ve Blender'da temizlenir. Akış, promptlar ve lisans kaydı: `docs/assets.md`.
@@ -131,7 +132,7 @@ Su tabancası, su balonu gibi su tabanlı silahlarla insanların hayatta kalmaya
 
 ## Açık sorular
 - Sıcak/soğuk su sistemi kesin değil.
-- Yapay zekayla 3D üretim akışı henüz denenmedi; M1'deki deneyden sonra netleşecek.
+- Yapay zekayla 3D üretim akışı M1'de denendi (A1, sonuçlar `docs/assets.md`); hangi yöntemle devam edileceği ekip kararı bekliyor.
 - Kırmızı ile pembenin ve beyaz takımın uzaktan ayırt edilebildiği playtest'te kontrol edilecek.
 - Haritada base dışı su kaynaklarının yeri ve miktarı.
 - Koşma için stamina sistemi M1'den sonra eklenecek; ne zaman ve nasıl çalışacağı M1 playtest'inden sonra netleşecek.
