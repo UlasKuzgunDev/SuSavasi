@@ -38,7 +38,7 @@ Ayrıntılar `docs/workflow.md` dosyasında.
 - Sunucu: Linux headless Unity sunucu derlemesi; geliştirmede lokal, dış testlerde kiralık VPS (aylık en fazla 1500 TL). Gerekçe: #13
 
 ## Komutlar
-Build ve sunucuyu lokal çalıştırma komutları henüz belirlenmedi.
+Linux sunucu/client derlemesi ve lokal sunucu testi: `docs/workflow.md` → "Sunucu ve client derlemesi". Derlemeden sonra Unity'nin yeniden yazdığı ayar dosyalarını geri al.
 
 EditMode testlerini komut satırından çalıştır. Unity Editör o projeyi açık tutmamalı (aynı anda tek Unity örneği açabilir). Sonuç ve logu repo dışına yaz. Unity'yi farklı bir yere kurduysan yolu kendi bilgisayarına göre değiştir:
 ```bash

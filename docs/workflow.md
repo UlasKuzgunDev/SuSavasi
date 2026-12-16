@@ -69,6 +69,15 @@ Repo public; içine giren her şeyi, sonradan silinse bile git geçmişinde herk
   - Bu değişken Unity'nin dokümanında değil, Linux derleme modülünün kodunda geçiyor; Unity sürümü yükseltilince hâlâ çalıştığını kontrol edin.
   - Flatpak kullanmıyorsanız aynı değişkeni kabuk profilinizde (`~/.zshrc`, `~/.bashrc`) `export` edin.
   - IL2CPP ile Linux derlemesi gerekirse (şu an Mono kullanıyoruz) bu paketler gerekir; o zaman ekipçe karar verilir.
+  - Ayarı yaptıktan sonra Hub'ı tamamen kapatıp yeniden açın (`flatpak kill com.unity.UnityHub`); açık kalan Hub eski ortamla çalışır ve paketler yine eklenir.
+
+### Sunucu ve client derlemesi (netcode test)
+- Editörde `WaterWar → Networking → Build Linux Server` / `Build Linux Client`, ya da batchmode'da `-executeMethod WaterWar.Networking.Editor.NetBuild.BuildLinuxServer` (veya `BuildLinuxClient`). Çıktı `Builds/LinuxServer/`, `Builds/LinuxClient/` (gitignore'da); `-buildPath <klasör>` ile değiştirilebilir. Mono ile derlenir.
+- Lokal test: `Builds/LinuxServer/NetSpikeServer.x86_64 -batchmode -nographics` ve iki ayrı terminalde `Builds/LinuxClient/NetSpikeClient.x86_64 -client -address 127.0.0.1`. Ek argümanlar: `-port <n>`, `-simlatency` (150 ms + %2 kayıp), `-netdebug` (saniyede bir oyuncu konumları).
+- Her derleme Unity'nin bazı ayar dosyalarını yeniden yazar; commit'lemeden önce geri alın (ekip kararı bekliyor, bkz. `docs/roadmap.md` → Açık konular):
+  ```bash
+  git restore Game/Assets/Settings Game/ProjectSettings && rm -rf Game/ProjectSettings/Packages
+  ```
 
 ## Asset'ler
 - Görsel, ses ve model dosyaları Git LFS ile takip edilir.
