@@ -14,6 +14,19 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 
 ---
 
+### #22 — Su sırttaki tüpte durur, hortumla tabancaya bağlıdır; tabancadaki mavi hazne süstür
+- Tarih: 2026-12-17
+- Durum: Kabul edildi
+- Bağlam: Karakter modelinin sırtında bir su tüpü, tabanca modelinin üstünde de şeffaf mavi bir hazne var. GDD'de su "silahın haznesine" doluyordu; hangi parçanın suyu taşıdığı belli değildi. G2'de (PR #40, #50) hazne mantığı yazıldı: bitene kadar sıkılır, sadece depodan dolar. Enes GDD'nin güncel olmadığını ve tabancadaki haznenin ne olacağını sordu.
+- Karar:
+  - Oyuncunun suyu sırttaki tüpte durur. Tüp bir hortumla tabancaya bağlıdır. Oyuncu tüp bitene kadar sıkar; şarjör değiştirme (reload) yoktur.
+  - Koddaki `WeaponState.Water` bu tüptür; mantık değişmez. Tüp sadece depodan dolar (G4, etkileşim tuşu basılı); doldurma hızı `WeaponSettings.RefillPerTick` (14/tick, boştan ~2,9 sn).
+  - Tabanca modelinin üstündeki şeffaf mavi hazne **silinmez**, süs olarak kalır. Su miktarını göstermez, mantıkta karşılığı yoktur. Süleyman ve Enes'in ortak kararı.
+  - Hortum Enes'in işidir (A5). Gelene kadar bağlantı hayali sayılır; namlu ucunun yeri değişirse `MuzzleOffset` / `AimMuzzleOffset` yeniden ölçülür.
+  - G4'e kadar deneme sahnesinde R tuşu tüpü geçici olarak doldurur; G4'te kalkar.
+- Alternatifler: Suyu tabancanın haznesinde tutmak (sırttaki tüple çelişir, oyuncu suyun nerede olduğunu karıştırır; reddedildi); tabancadaki hazneyi silmek (Enes önerdi; Süleyman görünüşü için kalmasını istedi, ortak kararla kaldı); tabancadaki hazneyi su göstergesi yapmak (ek iş, HUD suyu zaten gösteriyor; M2'de yeniden düşünülebilir).
+- Sonuçları: Her silah aynı tüpten mi beslenecek, silah değişince tüp ne olur gibi sorular M2'de (su balonu ve diğer silahlarla) karara bağlanır. Hortum Idle, Run ve Aim pozlarında gövdenin içine girmemelidir.
+
 ### #21 — Taş kırılınca herkese 2D kırılma sesi ve HUD uyarısı; olay mesafeden bağımsız bütün client'lara gider
 - Tarih: 2026-12-16
 - Durum: Kabul edildi

@@ -39,7 +39,8 @@ M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 
 **Süleyman — oynanış mantığı ve harita** (branch: `feature/gameplay-<konu>`; dokunduğu yerler: `Scripts/Gameplay/`, `Scripts/Client/` (kamera ve çevrimdışı deneme), `Config/`, `Tests/EditMode/`, ana sahne, `Scenes/MovementTest`)
 - [X] G1 — Hareket ve üçüncü şahıs kamera: hareket hesabı saf C#, testli; Input System kontrolleri. (PR #16, #20, #25; kararlar #14–#16. Netcode bağlantı noktaları: `PlayerMovement.Step`, `PlayerInputReader.Sample()`, `LocalPlayer.Set/Clear`. Deneme sahnesi: `Scenes/MovementTest`.)
-- [ ] G2 — Su tabancası mantığı: su miktarı, atış hızı, doldurma hızı (ScriptableObject).
+- [X] G2 — Su tabancası mantığı: su miktarı, atış hızı, doldurma hızı (ScriptableObject). (PR #40, #50; kararlar #17, #18, #22. Netcode bağlantı noktaları: `WeaponMath.TryFire`, `WeaponMath.Refill`, `AimGeometry.TryBuildProjectile`, `PlayerInputReader.Sample(out WeaponInput)`. Deneme sahnesi: `Scenes/WaterPistolTest`, R geçici doldurma.)
+- [X] G2b — Nişan pozu: Aim klibi üst gövde katmanında (Avatar Mask), tabanca `WeaponSocket`'te, normal ve nişan için ayrı mermi çıkış noktası. (PR #39 Enes, #48 Süleyman. Ağdaki diğer oyuncularda poz için gözlemci client'ta `PlayerAnimationDriver.SetAiming` çağrılır, N2/N3.)
 - [ ] G3 — Islaklık, hastalık ve can mantığı (GDD'ye göre); HUD'un okuyacağı değerleri baştan tanımla.
 - [ ] G4 — Taş ve depo mantığı: su üretimi, taşın canı, basılı tutarak doldurma, bekleme süresi formülü.
 - [ ] G5 — Greybox harita (ProBuilder): 2 base + orta alan. ProBuilder paketini bu görevde ekle, önceden duyur.
