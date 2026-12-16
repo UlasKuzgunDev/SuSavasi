@@ -61,6 +61,7 @@ Kurallar:
 - `FX_WetDrips` bizim `WetnessDrips` bileşenini (`WaterWar.Client`) içerir; karar #16 gereği ağ prefab'ına (NetworkObject) konmaz, sadece client'ta çalışma zamanında eklenir. Diğer üç prefab yalnızca Unity'nin kendi bileşenlerini içerir.
 - Efektler görüntüdür; isabet, ıslaklık ve su miktarına sunucu karar verir. Client efekti sunucudan gelen olaya göre oynatır.
 - Parçacık sayıları ve renkler başlangıç değeridir; oyun içinde denenip ayarlanır.
+- Basılı tutunca kesintisiz akış: ardışık mermilerin izleri birbirine değmelidir. Koşul `FX_WaterProjectile` iz süresi (TrailRenderer Time) × saniyedeki atış sayısı > 1; mermi hızından bağımsızdır. Şu an 0,2 sn × 8 atış = 1,6. G2'de atış hızı değişirse iz süresi de güncellenir.
 
 ## Bütçeler (başlangıç tahmini, motor seçilince ve testten sonra güncellenecek)
 | Asset | Üçgen (tris) sınırı | Doku boyutu |
