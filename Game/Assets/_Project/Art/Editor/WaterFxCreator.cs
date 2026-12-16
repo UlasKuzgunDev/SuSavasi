@@ -277,10 +277,10 @@ namespace WaterWar.Art.Editor
             main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.09f);
             main.startColor = new ParticleSystem.MinMaxGradient(LightCyan, Whitish);
             main.gravityModifier = 0.5f;
-            main.maxParticles = 48;
+            main.maxParticles = 64;
 
             var emission = ps.emission;
-            emission.rateOverTime = 50f;
+            emission.rateOverTime = 80f;
 
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Sphere;
@@ -291,9 +291,10 @@ namespace WaterWar.Art.Editor
 
             var trail = go.AddComponent<TrailRenderer>();
             trail.sharedMaterial = trailMaterial;
-            trail.time = 0.15f;
+            // Stream: trail length (time * speed = 0.2 * 20 = 4 m) must exceed shot spacing (20 m/s / 8 per s = 2.5 m).
+            trail.time = 0.2f;
             trail.minVertexDistance = 0.05f;
-            trail.widthCurve = new AnimationCurve(new Keyframe(0f, 0.07f), new Keyframe(1f, 0f));
+            trail.widthCurve = new AnimationCurve(new Keyframe(0f, 0.07f), new Keyframe(1f, 0.04f));
             trail.alignment = LineAlignment.View;
             trail.autodestruct = false;
             trail.emitting = true;
@@ -302,7 +303,7 @@ namespace WaterWar.Art.Editor
             var gradient = new Gradient();
             gradient.SetKeys(
                 new[] { new GradientColorKey(LightCyan, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0.8f, 0f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(0.85f, 0f), new GradientAlphaKey(0.8f, 0.8f), new GradientAlphaKey(0f, 1f) });
             trail.colorGradient = gradient;
             return go;
         }
