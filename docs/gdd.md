@@ -71,7 +71,9 @@ Su tabancası, su balonu gibi su tabanlı silahlarla insanların hayatta kalmaya
   - **Ateş:** Sol tık basılı tutulduğu sürece sürekli fışkırır; hazne boşalınca durur.
   - **Mermi:** Su damlası uçar ve yerçekimiyle düşer; uzağa ateş ederken yukarı nişan almak gerekir (yay çizer). Yerçekimi, mermi hızı ve menzil silaha özel ayardır; diğer silahlar farklı değerler kullanır.
   - **İsabet hassasiyeti:** Kalçadan ateşte biraz saçılma olur; nişan alırken (sağ tık) saçılma olmaz.
-  - **Hazne:** Sadece depodan dolar (bkz. Su); kendiliğinden dolmaz.
+  - **Hazne:** Sadece depodan dolar (bkz. Su); kendiliğinden dolmaz. Maç başında boştur. Ölünce su kaybolmaz; yeniden doğan oyuncunun haznesinde ölmeden önceki kadar su olur.
+  - **Koşarken ateş:** Koşarken ateş edilebilir; ateş etmek koşmayı durdurmaz. Nişan almak koşmayı iptal eder (bkz. Hareket ve kamera).
+  - **Görünüş:** Her atış ayrı bir mermidir; mermilerin izleri birbirine değecek kadar uzundur, basılı tutunca kesintisiz bir su hattı görünür. Görülen su ile sunucunun hesapladığı isabet aynı yoldan geçer.
   - **Değerler:** Hazne büyüklüğü, atış hızı, atış başına su, saçılma ve yerçekimi ayar dosyasında durur. Başlangıç değerleri deneme sahnesinde oynanarak bulunur, M1 playtest'inde kesinleşir.
 - **Takım arkadaşına ateş:** Takım arkadaşına ateş edilebilir ama hiç etkilenmez; mermi içinden geçer. Ateş eden kendini vuramaz.
 - **Silah yükseltmesi, mağaza ve para birimi yoktur.** İlerleme sadece yeni silah açarak olur; eski silahlar da seçenek olarak kalır.

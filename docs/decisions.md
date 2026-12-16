@@ -14,9 +14,22 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 
 ---
 
-### #17 — Su tabancası mantığı Gameplay'de saf ve tick tabanlı yazılır, mermiyi ve isabeti sunucu hesaplar
+### #18 — Atış aralığı geri sayımla tutulur, saçılma tohumu tick kullanmaz (#17'nin iki maddesini değiştirir)
 - Tarih: 2026-12-16
 - Durum: Kabul edildi
+- Bağlam: G2 imzaları incelenirken Ulaş şunu buldu: Fish-Net'te sunucudaki `rd.GetTick()` client'ın pakete yazdığı değerdir (`NetworkBehaviour.Prediction.cs`). #17'deki "son atış tick'i" ile atış aralığı mutlak tick'e göre hesaplanırsa hileli bir client tick'i şişirip birkaç kat hızlı ateş edebilir. Saçılma tohumu da aynı değere dayanıyordu.
+- Karar:
+  - **Atış aralığı geri sayımdır:** `WeaponState`'te son atış tick'i yerine `CooldownTicks` tutulur. Ateş edilince `FireIntervalTicks`'e kurulur, her `TryFire` çağrısında (tick başına bir kez) 1 azalır; 0 iken ateş edilebilir. `TryFire` tick parametresi almaz.
+  - **Saçılma tohumu oyuncu id + atış sırasıdır** (`ShotIndex`); tick kullanılmaz. `ShotIndex` reconcile'a giren silah durumundadır.
+  - **Tek girdi kaynağı:** `WeaponInput` sadece `Fire` ve `Pitch` taşır; nişan (`Aim`) ve yatay açı (`Yaw`) `MovementInput`'tan okunur. Hareket ve silah girdisi aynı tick'te tek bir örnekleme çağrısıyla alınır; iki ayrı çağrı kuralı (latch'ler yanlış sırada tükenir) hataya açık olduğu için kullanılmaz.
+  - Takım (`TeamId`) mermi oluşturulurken verilir. Görsel tekrarı önleme anahtarı `OwnerId + ShotIndex`'tir. Su miktarı tam sayıdır. Sunucudaki nişan raycast'ini N2'de Ulaş yapar; pitch kırpması dışında ek girdi sınırı yoktur. Tick sayısıyla verilen ayarların (`FireIntervalTicks`, `LifetimeTicks`) 30 Hz tick'e bağlı olduğu ayar dosyasında belirtilir.
+  - **Hazne:** Maç başında boştur. Ölünce su korunur; yeniden doğuşta silah durumu sıfırlanmaz (GDD → Su tabancası).
+- Alternatifler: Mutlak tick'le atış aralığı (client tick'i şişirerek hızlı ateş edebilir, reddedildi); tohumda tick (aynı sebeple, reddedildi); silah girdisi için ayrı örnekleme çağrısı (çağrı sırası hatasına açık, reddedildi).
+- Sonuçları: #17'nin "son atış tick'i" ve "tohum: tick + oyuncu id + atış sırası" ifadelerinin yerini bu kayıt alır; #17'nin geri kalanı geçerlidir. `PlayerInputReader`'ın örnekleme imzası değişir; N2'de `NetPlayerMotor` yeni imzaya geçer (Ulaş). Tohum tahmin edilebilir olduğundan hileci saçılmayı önceden hesaplayabilir; saçılma küçük olduğu için kabul edildi.
+
+### #17 — Su tabancası mantığı Gameplay'de saf ve tick tabanlı yazılır, mermiyi ve isabeti sunucu hesaplar
+- Tarih: 2026-12-16
+- Durum: Kabul edildi; atış aralığı ve saçılma tohumu maddelerinin yerini #18 aldı
 - Bağlam: G2 (su tabancası mantığı, Süleyman) ile N2 (ağ üzerinden su mermisi, Ulaş) aynı hesaba ihtiyaç duyuyor: atış izni, hazne, merminin yolu. #14'teki gibi iki yerde yazılırsa client tahmini ile sunucu sonucu ayrışır. Mermi yerçekimiyle düşen uçan bir damla (GDD → Silahlar), anında isabet değil.
 - Karar:
   - **Silah durumu saf bir struct'tır** (hazne su miktarı, son atış tick'i). `TryFire(state, input, settings, tick)` yeni durumu ve sonucu (ateş edildi mi, harcanan su) döndürür. Atış aralığı tick sayısıyla hesaplanır; `Time.time` kullanılmaz. Client ateşi tahmin edip replay'de tekrar oynatır; silah durumu reconcile'a girer. Depodan doldurma için `AddWater` aynı durum üzerinde çalışır.
