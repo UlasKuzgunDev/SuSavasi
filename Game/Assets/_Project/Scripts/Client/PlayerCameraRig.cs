@@ -18,10 +18,7 @@ namespace WaterWar.Client
 
         [SerializeField] CameraConfig config;
         [SerializeField] InputActionAsset actions;
-        [SerializeField] PlayerInputReader inputReader;
-        [Tooltip("İzlenecek oyuncu Transform'u (Visual çocuğu ya da kök).")]
-        [SerializeField] Transform followTarget;
-        [Tooltip("followTarget'ın zeminden yüksekliği (m). Visual için 0.9, kök için 0. Pivot = hedef - bu + PivotHeight.")]
+        [Tooltip("LocalPlayer.Target'ın zeminden yüksekliği (m). Visual için 0.9, kök için 0. Pivot = hedef - bu + PivotHeight.")]
         [SerializeField] float followTargetHeight = 0.9f;
         [SerializeField] Transform cameraTarget;
         [SerializeField] CinemachineCamera normalCamera;
@@ -34,12 +31,8 @@ namespace WaterWar.Client
         CameraSettings settings;
         LookAngles angles;
         bool warnedMissingTarget;
-
-        public Transform FollowTarget
-        {
-            get => followTarget;
-            set => followTarget = value;
-        }
+        Transform followTarget;
+        PlayerInputReader inputReader;
 
         void Reset()
         {
@@ -56,10 +49,6 @@ namespace WaterWar.Client
                 aimFollow = aimCamera.GetComponent<CinemachineThirdPersonFollow>();
             if (normalFollow == null || aimFollow == null)
                 Debug.LogError("PlayerCameraRig: Kameralarda CinemachineThirdPersonFollow yok.", this);
-            if (inputReader == null)
-                Debug.LogError("PlayerCameraRig: inputReader atanmamış; nişan zoom'u çalışmaz.", this);
-            if (followTarget == null)
-                Debug.LogError("PlayerCameraRig: followTarget atanmamış (FollowTarget ile sonradan atanabilir).", this);
         }
 
         void OnEnable()
@@ -72,13 +61,18 @@ namespace WaterWar.Client
             if (brain == null && Camera.main != null)
                 brain = Camera.main.GetComponent<CinemachineBrain>();
 
-            float yaw = followTarget != null ? followTarget.eulerAngles.y : 0f;
-            angles = new LookAngles(yaw, 10f);
+            angles = new LookAngles(0f, 10f);
             SetCursorLocked(true);
+
+            LocalPlayer.Changed += Bind;
+            Bind();
         }
 
         void OnDisable()
         {
+            LocalPlayer.Changed -= Bind;
+            followTarget = null;
+            inputReader = null;
             look?.Disable();
             SetCursorLocked(false);
         }
@@ -88,14 +82,28 @@ namespace WaterWar.Client
             ApplySettings();
         }
 
+        // Yerel oyuncu değişince hedefi ve okuyucuyu güncelle; yaw yeni hedefe hizalanır.
+        void Bind()
+        {
+            var target = LocalPlayer.Target;
+            inputReader = LocalPlayer.Reader;
+
+            if (inputReader != null && inputReader.CameraTransform == null && Camera.main != null)
+                inputReader.CameraTransform = Camera.main.transform;
+
+            if (target != followTarget && target != null)
+                angles = new LookAngles(target.eulerAngles.y, angles.Pitch);
+            followTarget = target;
+        }
+
         void LateUpdate()
         {
             if (followTarget == null)
             {
-                if (!warnedMissingTarget && Time.frameCount > 1)
+                if (!warnedMissingTarget && Time.timeSinceLevelLoad > 1f)
                 {
                     warnedMissingTarget = true;
-                    Debug.LogWarning("PlayerCameraRig: followTarget hâlâ atanmamış; kamera hareket etmiyor.", this);
+                    Debug.LogWarning("PlayerCameraRig: Bir saniyedir yerel oyuncu kaydedilmedi; kamera hareket etmiyor.", this);
                 }
                 return;
             }

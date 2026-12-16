@@ -76,7 +76,7 @@ namespace WaterWar.Gameplay.Player
         }
 
         /// <summary>
-        /// Girdiyi örnekle. Çağıran taraf (netcode ya da çevrimdışı <see cref="LocalPlayerMotor"/>) bunu
+        /// Girdiyi örnekle. Çağıran taraf (netcode ya da çevrimdışı <c>LocalPlayerMotor</c>) bunu
         /// tick başına tam bir kez çağırır: Jump son çağrıdan beri basıldı bilgisidir ve çağrıyla sıfırlanır.
         /// Bir basış en fazla bir kare geç iletilebilir; Yaw kameranın son LateUpdate'teki (bir kare eski) değeridir.
         /// </summary>

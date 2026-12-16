@@ -57,6 +57,19 @@ namespace WaterWar.Client
             }
         }
 
+        // Kamera Visual'ı izler; yoksa kök nesneyi.
+        Transform FollowTransform => visual != null ? visual : transform;
+
+        void OnEnable()
+        {
+            LocalPlayer.Set(FollowTransform, reader);
+        }
+
+        void OnDisable()
+        {
+            LocalPlayer.Clear(FollowTransform);
+        }
+
         void Start()
         {
             state.Yaw = transform.eulerAngles.y;
