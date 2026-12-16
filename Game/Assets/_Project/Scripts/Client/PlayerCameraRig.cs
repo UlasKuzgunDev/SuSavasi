@@ -2,6 +2,7 @@ using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using WaterWar.Gameplay.Player;
+using WaterWar.Gameplay.Weapons;
 
 namespace WaterWar.Client
 {
@@ -29,6 +30,7 @@ namespace WaterWar.Client
         InputAction look;
         CinemachineThirdPersonFollow normalFollow, aimFollow;
         CameraSettings settings;
+        CameraGeometrySettings geometry;
         LookAngles angles;
         bool warnedMissingTarget;
         Transform followTarget;
@@ -72,6 +74,8 @@ namespace WaterWar.Client
         {
             LocalPlayer.Changed -= Bind;
             followTarget = null;
+            if (inputReader != null)
+                inputReader.FireEnabled = true;
             inputReader = null;
             look?.Disable();
             SetCursorLocked(false);
@@ -112,17 +116,21 @@ namespace WaterWar.Client
 
             HandleCursor();
 
+            // İmleç kilitli değilken (Esc) tık ateş sayılmasın.
+            if (inputReader != null)
+                inputReader.FireEnabled = Cursor.lockState == CursorLockMode.Locked;
+
 #if UNITY_EDITOR
             // Editörde asset düzenlemesi Play modda hemen yansısın; build'de sadece Start'ta uygulanır.
-            if (config != null && !config.Settings.Equals(settings))
+            if (config != null && (!config.Settings.Equals(settings) || !config.GeometrySettings.Equals(geometry)))
                 ApplySettings();
 #endif
 
             bool aiming = inputReader != null && inputReader.IsAiming;
             if (look != null && Cursor.lockState == CursorLockMode.Locked)
-                angles = LookAngles.Apply(angles, look.ReadValue<Vector2>(), settings, aiming);
+                angles = LookAngles.Apply(angles, look.ReadValue<Vector2>(), settings, geometry, aiming);
 
-            var pivot = followTarget.position + Vector3.up * (settings.PivotHeight - followTargetHeight);
+            var pivot = followTarget.position + Vector3.up * (geometry.PivotHeight - followTargetHeight);
             cameraTarget.SetPositionAndRotation(pivot, Quaternion.Euler(angles.Pitch, angles.Yaw, 0f));
 
             // Priority bir struct alanı; int'ten örtük çevrim değeri etkinleştirir.
@@ -133,9 +141,10 @@ namespace WaterWar.Client
         void ApplySettings()
         {
             settings = config != null ? config.Settings : CameraSettings.Default;
+            geometry = config != null ? config.GeometrySettings : CameraGeometrySettings.Default;
 
-            Apply(normalCamera, normalFollow, settings.ShoulderOffset, settings.Distance, settings.Fov);
-            Apply(aimCamera, aimFollow, settings.AimShoulderOffset, settings.AimDistance, settings.AimFov);
+            Apply(normalCamera, normalFollow, geometry.ShoulderOffset, geometry.Distance, settings.Fov);
+            Apply(aimCamera, aimFollow, geometry.AimShoulderOffset, geometry.AimDistance, settings.AimFov);
 
             if (brain != null)
                 brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, settings.AimBlendTime);

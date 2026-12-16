@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using WaterWar.Gameplay.Movement;
+using WaterWar.Gameplay.Weapons;
 
 namespace WaterWar.Gameplay.Player
 {
@@ -16,7 +17,9 @@ namespace WaterWar.Gameplay.Player
         [SerializeField] Transform cameraTransform;
 
         readonly ButtonPressLatch jumpLatch = new ButtonPressLatch();
-        InputAction move, sprint, aim, jump;
+        readonly ButtonPressLatch fireLatch = new ButtonPressLatch();
+        readonly FireGate fireGate = new FireGate();
+        InputAction move, sprint, aim, jump, attack;
 
         public Transform CameraTransform
         {
@@ -46,10 +49,12 @@ namespace WaterWar.Gameplay.Player
             sprint = Find("Player/Sprint");
             aim = Find("Player/Aim");
             jump = Find("Player/Jump");
+            attack = Find("Player/Attack");
             move?.Enable();
             sprint?.Enable();
             aim?.Enable();
             jump?.Enable();
+            attack?.Enable();
         }
 
         void OnDisable()
@@ -58,7 +63,10 @@ namespace WaterWar.Gameplay.Player
             sprint?.Disable();
             aim?.Disable();
             jump?.Disable();
+            attack?.Disable();
             jumpLatch.Clear();
+            fireLatch.Clear();
+            fireGate.Reset();
         }
 
         InputAction Find(string path)
@@ -73,33 +81,77 @@ namespace WaterWar.Gameplay.Player
         {
             if (jump != null && jump.WasPressedThisFrame())
                 jumpLatch.RegisterPress();
+            if (!FireEnabled)
+            {
+                // Kapalıyken başlayan tık (ör. imleci kilitleyen) ateş sayılmaz.
+                fireLatch.Clear();
+                fireGate.Suppress();
+            }
+            else if (attack != null && attack.WasPressedThisFrame())
+            {
+                fireLatch.RegisterPress();
+            }
         }
 
         /// <summary>
-        /// Girdiyi örnekle. Çağıran taraf (netcode ya da çevrimdışı <c>LocalPlayerMotor</c>) bunu
-        /// tick başına tam bir kez çağırır: Jump son çağrıdan beri basıldı bilgisidir ve çağrıyla sıfırlanır.
-        /// Bir basış en fazla bir kare geç iletilebilir; Yaw kameranın son LateUpdate'teki (bir kare eski) değeridir.
-        /// Kamera bulunamazsa Yaw NaN olur (yön yok); <c>PlayerMovement.Step</c> bu durumda state.Yaw'ı korur.
+        /// Ateşi kapat (ör. imleç kilidi açıkken). False iken Fire hep false olur; kapalıyken başlayan tık, tuş bırakılana kadar ateş sayılmaz (<see cref="FireGate"/>).
+        /// Varsayılan true; kamera/imleç kodu yönetir.
         /// </summary>
-        public MovementInput Sample()
+        public bool FireEnabled { get; set; } = true;
+
+        /// <summary>
+        /// Hareket ve silah girdisini tek çağrıyla örnekle (#15, #18); tick başına bir kez çağır.
+        /// Jump ve kısa Fire tıkı son çağrıdan beri basıldı bilgisidir ve çağrıyla sıfırlanır.
+        /// Yaw/Pitch kameradan okunur (Pitch işaretli, negatif = yukarı); kamera yoksa ikisi NaN olur.
+        /// </summary>
+        public MovementInput Sample(out WeaponInput weapon)
         {
+            bool latchedFire = fireLatch.Consume();
+            bool pressed = attack != null && attack.IsPressed();
+            ReadCameraAngles(out float yaw, out float pitch);
+
+            weapon = new WeaponInput
+            {
+                Fire = fireGate.Allow(FireEnabled, pressed, latchedFire),
+                Pitch = pitch,
+            };
+
             return new MovementInput
             {
                 Move = move != null ? move.ReadValue<Vector2>() : Vector2.zero,
                 Sprint = sprint != null && sprint.IsPressed(),
                 Aim = IsAiming,
                 Jump = jumpLatch.Consume(),
-                Yaw = ReadYaw(),
+                Yaw = yaw,
             };
         }
 
-        /// <summary>Kameranın yatay açısı; kamera yoksa NaN (yön yok).</summary>
-        float ReadYaw()
+        /// <summary>
+        /// Sadece hareket girdisi; silah girdisini atar ve Fire latch'ini yine tüketir.
+        /// ESKİ imza: netcode N2'de <see cref="Sample(out WeaponInput)"/> aşırı yüklemesine geçer, sonra bu sarmalayıcı kalkabilir.
+        /// </summary>
+        public MovementInput Sample()
+        {
+            return Sample(out _);
+        }
+
+        /// <summary>Kameranın yatay (yaw) ve işaretli dikey (pitch, negatif = yukarı) açısı; kamera yoksa ikisi de NaN.</summary>
+        void ReadCameraAngles(out float yaw, out float pitch)
         {
             var cam = cameraTransform;
             if (cam == null && Camera.main != null)
                 cam = Camera.main.transform;
-            return cam != null ? cam.eulerAngles.y : float.NaN;
+
+            if (cam == null)
+            {
+                yaw = float.NaN;
+                pitch = float.NaN;
+                return;
+            }
+
+            var euler = cam.eulerAngles;
+            yaw = euler.y;
+            pitch = euler.x > 180f ? euler.x - 360f : euler.x;
         }
     }
 }

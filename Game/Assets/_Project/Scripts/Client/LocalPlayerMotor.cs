@@ -1,6 +1,8 @@
+using System;
 using UnityEngine;
 using WaterWar.Gameplay.Movement;
 using WaterWar.Gameplay.Player;
+using WaterWar.Gameplay.Weapons;
 
 namespace WaterWar.Client
 {
@@ -34,6 +36,21 @@ namespace WaterWar.Client
         Quaternion previousRotation, currentRotation;
         Vector3 visualLocalPosition;
         Quaternion visualLocalRotation;
+
+        /// <summary>Son tick'te örneklenen hareket girdisi. Girdiyi sadece bu bileşen örnekler (latch'ler tek yerde tükensin); diğer bileşenler buradan okur.</summary>
+        public MovementInput LastMovementInput { get; private set; }
+
+        /// <summary>Son tick'te örneklenen silah girdisi (bkz. <see cref="LastMovementInput"/>).</summary>
+        public WeaponInput LastWeaponInput { get; private set; }
+
+        /// <summary>Her tick'in sonunda (hareket uygulandıktan sonra) tetiklenir; silah gibi tick'e bağlı bileşenler buna abone olur.</summary>
+        public event Action Ticked;
+
+        /// <summary>Iki tick arasındaki ilerleme (0..1); görsel interpolasyon için.</summary>
+        public float TickAlpha => Mathf.Clamp01(accumulator / TickInterval);
+
+        /// <summary>Tick süresi (sn).</summary>
+        public float TickDelta => TickInterval;
 
         void Awake()
         {
@@ -98,7 +115,9 @@ namespace WaterWar.Client
 
         void Tick()
         {
-            var input = reader.Sample();
+            var input = reader.Sample(out var weaponInput);
+            LastMovementInput = input;
+            LastWeaponInput = weaponInput;
             state = PlayerMovement.Step(state, input, settings, TickInterval);
             controller.Move(state.Velocity * TickInterval);
             state.IsGrounded = controller.isGrounded;
@@ -108,6 +127,8 @@ namespace WaterWar.Client
             previousRotation = currentRotation;
             currentPosition = transform.position;
             currentRotation = transform.rotation;
+
+            Ticked?.Invoke();
         }
 
         void ApplyVisual()

@@ -1,4 +1,5 @@
 using UnityEngine;
+using WaterWar.Gameplay.Weapons;
 
 namespace WaterWar.Client
 {
@@ -20,18 +21,18 @@ namespace WaterWar.Client
         }
 
         /// <summary>
-        /// Fare deltasını uygula (delta.y &gt; 0 yukarı bakar). Nişanda hassasiyet AimSensitivityMultiplier ile çarpılır.
-        /// Sonlu olmayan delta yok sayılır; negatif hassasiyet 0 sayılır; Min &gt; Max ise yer değiştirir.
+        /// Fare deltasını uygula; pitch sınırı geometry'den okunur (delta.y &gt; 0 yukarı bakar). Nişanda hassasiyet AimSensitivityMultiplier ile çarpılır.
+        /// Sonlu olmayan delta yok sayılır; negatif hassasiyet 0 sayılır; Min &gt; Max (geometry) ise yer değiştirir.
         /// </summary>
-        public static LookAngles Apply(LookAngles current, Vector2 delta, in CameraSettings settings, bool aiming)
+        public static LookAngles Apply(LookAngles current, Vector2 delta, in CameraSettings settings, in CameraGeometrySettings geometry, bool aiming)
         {
             if (!IsFinite(delta.x) || !IsFinite(delta.y))
                 return current;
 
             float multiplier = aiming ? Mathf.Max(0f, settings.AimSensitivityMultiplier) : 1f;
             float sensitivity = Mathf.Max(0f, settings.LookSensitivity) * multiplier;
-            float minPitch = Mathf.Min(settings.MinPitch, settings.MaxPitch);
-            float maxPitch = Mathf.Max(settings.MinPitch, settings.MaxPitch);
+            float minPitch = Mathf.Min(geometry.MinPitch, geometry.MaxPitch);
+            float maxPitch = Mathf.Max(geometry.MinPitch, geometry.MaxPitch);
 
             float yaw = Wrap360(current.Yaw + delta.x * sensitivity);
             float pitch = Mathf.Clamp(current.Pitch - delta.y * sensitivity, minPitch, maxPitch);

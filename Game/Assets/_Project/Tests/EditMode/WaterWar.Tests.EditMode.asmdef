@@ -7,7 +7,8 @@
         "WaterWar.Shared",
         "WaterWar.Gameplay",
         "WaterWar.Client",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.Cinemachine"
     ],
     "includePlatforms": [
         "Editor"
