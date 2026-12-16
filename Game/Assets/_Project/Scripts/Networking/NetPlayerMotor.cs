@@ -59,6 +59,9 @@ namespace WaterWar.Networking
         private MovementInput _lastTickedInput;
         private uint _lastTickedTick;
 
+        // Test seam: replaces the owner's sampled input. Null in the game; the server still sanitizes in PlayerMovement.Step.
+        internal System.Func<MovementInput> InputOverride;
+
         private void Awake()
         {
             _characterController = GetComponent<CharacterController>();
@@ -159,17 +162,25 @@ namespace WaterWar.Networking
 
         protected override void TimeManager_OnTick()
         {
+            // Skip ticks on a deactivated object: a host keeps the tick subscription for a few ticks after a server despawn,
+            // until the client processes the despawn. This also stops the simulation if the motor component is disabled.
+            if (!isActiveAndEnabled)
+                return;
+
             PerformReplicate(BuildInput());
         }
 
         protected override void TimeManager_OnPostTick()
         {
+            if (!isActiveAndEnabled)
+                return;
+
             CreateReconcile();
         }
 
         private ReplicateData BuildInput()
         {
-            return IsOwner ? new ReplicateData { Input = _reader.Sample() } : default;
+            return IsOwner ? new ReplicateData { Input = InputOverride != null ? InputOverride() : _reader.Sample() } : default;
         }
 
         /// <summary>

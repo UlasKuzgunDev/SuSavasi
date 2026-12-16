@@ -35,7 +35,10 @@ M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 - [ ] N2 — Ağ üzerinden su mermisi: client sadece ateş girdisi gönderir; sunucu mermiyi oluşturur, atış hızı/su miktarını doğrular, isabeti hesaplar.
 - [ ] N3 — Durum senkronizasyonu: ıslaklık, can, su, taşın canı, yeniden doğma (G2–G4 mantık sınıflarına bağlanır). Kabul ölçütü: taş kırılma olayı mesafeden bağımsız bütün client'lara ulaşır (#21).
 - [ ] N4 — Minimal maç akışı: bağlan → base'de doğ → rakibin taşı kırılıp rakip ölünce kazan.
-- [ ] PlayMode test assembly'si (netcode testleri için). Networking assembly'sinin Fish-Net'le ilk gerçek derlemesi N1'de yapıldı; PlayMode testleri henüz yok.
+- [X] PlayMode test assembly'si (netcode testleri için): `Tests/PlayMode/Networking/`, Host modunda 9 test (bağlantı, doğma ve zemine oturma, ileri hız, hileli girdi sınırı, geçersiz yaw, `LocalPlayer` kaydı). Girdi `NetPlayerMotor.InputOverride` (internal test kancası) ile veriliyor. Host modunda girdi ağdan serileştirilmeden geçiyor; ayrı client, "girdi gelmedi" yolu ve rakip tahmini kapsanmıyor. Şimdilik sadece yerelde; CI'a ekleme #19.
+- [X] Despawn düzeltmesi (`feature/net-despawn-fix`): Host'ta sunucu despawn'ından sonra tick aboneliği birkaç tick kalıyor ve kapalı nesnede `CharacterController.Move` çağrılıyordu. `NetPlayerMotor` artık kapalı nesnede tick'leri atlıyor. Dedicated sunucuda görülmedi. Regresyon testi: `Despawn_ClearsLocalPlayer_WithoutErrors`.
+- [ ] Bağlantı zaman aşımı: Tugboat'un varsayılan zaman aşımı 1800 sn; çöken ya da interneti kopan client'ın karakteri sunucuda 30 dk kalıyor. Sunucu ve client başlarken `Tugboat.SetTimeout` ile düşürülecek (öneri 10–15 sn). Değer oyuncu deneyimini etkilediği için ekipçe seçilir.
+- [ ] PlayMode testlerini CI'a ekle, deneme aşaması (#19): ayrı, zorunlu olmayan `PlayMode Tests` job'u.
 
 **Süleyman — oynanış mantığı ve harita** (branch: `feature/gameplay-<konu>`; dokunduğu yerler: `Scripts/Gameplay/`, `Scripts/Client/` (kamera ve çevrimdışı deneme), `Config/`, `Tests/EditMode/`, ana sahne, `Scenes/MovementTest`)
 - [X] G1 — Hareket ve üçüncü şahıs kamera: hareket hesabı saf C#, testli; Input System kontrolleri. (PR #16, #20, #25; kararlar #14–#16. Netcode bağlantı noktaları: `PlayerMovement.Step`, `PlayerInputReader.Sample()`, `LocalPlayer.Set/Clear`. Deneme sahnesi: `Scenes/MovementTest`.)
