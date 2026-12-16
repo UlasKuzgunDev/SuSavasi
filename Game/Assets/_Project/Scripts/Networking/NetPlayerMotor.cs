@@ -59,6 +59,9 @@ namespace WaterWar.Networking
         private MovementInput _lastTickedInput;
         private uint _lastTickedTick;
 
+        // Test seam: replaces the owner's sampled input. Null in the game; the server still sanitizes in PlayerMovement.Step.
+        internal System.Func<MovementInput> InputOverride;
+
         private void Awake()
         {
             _characterController = GetComponent<CharacterController>();
@@ -169,7 +172,7 @@ namespace WaterWar.Networking
 
         private ReplicateData BuildInput()
         {
-            return IsOwner ? new ReplicateData { Input = _reader.Sample() } : default;
+            return IsOwner ? new ReplicateData { Input = InputOverride != null ? InputOverride() : _reader.Sample() } : default;
         }
 
         /// <summary>
