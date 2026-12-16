@@ -30,11 +30,12 @@ M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 #### Görev dağılımı
 
 **Ulaş — netcode** (branch: `feature/net-<konu>`; dokunduğu yerler: `Scripts/Networking/`, ağ prefab'ları, `DefaultPrefabObjects.asset`, test sahneleri `Scenes/Net*`)
-- [ ] N1 — Fish-Net spike: lokal sunucu + 2 client, sunucu otoriter ve prediction'lı kapsül hareketi, Linux dedicated server derlemesi (FISHNET define'larının Server hedefinde de olduğunu kontrol et). Karar #12'nin kontrol noktası.
+- [X] N1 — Fish-Net spike: lokal sunucu + 2 client, sunucu otoriter ve prediction'lı kapsül hareketi, Linux dedicated server derlemesi (FISHNET define'larının Server hedefinde de olduğunu kontrol et). Karar #12'nin kontrol noktası. (PR #12, #19. 1 sunucu + 2 client, 150 ms gecikme + %2 kayıpta kendi hareket anında, rakip akıcı: #12'nin hareket kısmı doğrulandı; mermi kısmı N2'de. Derleme: `NetBuild` → `Builds/LinuxServer`, `Builds/LinuxClient`, Mono.)
+- [X] N1.5 — G1'i ağa bağla: `NetPlayerMotor` → `PlayerMovement.Step` + `CharacterController`, girdi `PlayerInputReader.Sample()`, sahip oyuncu `LocalPlayer`'a kayıtlı, kamera `PlayerCameraRig`. (PR #27, #30.) Ölçüm (#16): `Unity.Cinemachine.dll` sunucu derlemesine giriyor (~0,5 MB, sunucu toplam 98 MB); `WaterWar.Client` sunucuda yok.
 - [ ] N2 — Ağ üzerinden su mermisi: client sadece ateş girdisi gönderir; sunucu mermiyi oluşturur, atış hızı/su miktarını doğrular, isabeti hesaplar.
 - [ ] N3 — Durum senkronizasyonu: ıslaklık, can, su, taşın canı, yeniden doğma (G2–G4 mantık sınıflarına bağlanır).
 - [ ] N4 — Minimal maç akışı: bağlan → base'de doğ → rakibin taşı kırılıp rakip ölünce kazan.
-- [ ] PlayMode test assembly'si (netcode testleri için) ve Networking assembly'sinin Fish-Net'le ilk gerçek derlemesi (N1 içinde).
+- [ ] PlayMode test assembly'si (netcode testleri için). Networking assembly'sinin Fish-Net'le ilk gerçek derlemesi N1'de yapıldı; PlayMode testleri henüz yok.
 
 **Süleyman — oynanış mantığı ve harita** (branch: `feature/gameplay-<konu>`; dokunduğu yerler: `Scripts/Gameplay/`, `Scripts/Client/` (kamera ve çevrimdışı deneme), `Config/`, `Tests/EditMode/`, ana sahne, `Scenes/MovementTest`)
 - [X] G1 — Hareket ve üçüncü şahıs kamera: hareket hesabı saf C#, testli; Input System kontrolleri. (PR #16, #20, #25; kararlar #14–#16. Netcode bağlantı noktaları: `PlayerMovement.Step`, `PlayerInputReader.Sample()`, `LocalPlayer.Set/Clear`. Deneme sahnesi: `Scenes/MovementTest`.)
@@ -61,8 +62,14 @@ M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 - `Game/Packages/manifest.json` değişikliği (paket ekleme/kaldırma) önceden ekibe duyurulur.
 - `ProjectSettings/` değişiklikleri duyurulur; aynı anda iki kişi proje ayarı değiştirmez.
 
+#### Açık konular (netcode)
+- **Ekip kararı, G5'ten önce:** Sunucu derlemesi şu an kamerasız ayrı bir sahne (`NetSpikeServer.unity`) kullanıyor; client'a özel nesneler (kamera) sunucuda "eksik script" uyarısı verdiği için. Bu geçici. Fish-Net sahneye yerleştirilmiş ağ nesnelerini sahne adıyla eşlediği için ilk gerçek harita sahnesinden önce kalıcı yönteme karar verilmeli: tek sahne + sunucu derlemesinde client'a özel nesneleri ayıklayan derleme adımı, ya da paylaşılan dünya sahnesi + ayrı başlatıcı sahne.
+- **Ekip kararı:** Her derleme Unity'nin bazı ayar dosyalarını yeniden yazıyor (`Assets/Settings/*` URP, `GraphicsSettings`, `MultiplayerManager`, `ProjectSettings.asset`'te satır sırası, yeni `ProjectSettings/Packages/com.unity.dedicated-server/`). Şimdilik her derlemeden sonra geri alınıyor (`docs/workflow.md`); bir kez commit'lenip commit'lenmeyeceğine karar verilmeli.
+- **M1 playtest'inde ayarlanacak:** Hızlı sağ-sol yön değişimlerinde rakibin ekranında küçük bir fazla gitme görülebiliyor (rakip için 1 tick tahmin). Seçenekler: tahmini kapatmak ya da rakip interpolasyonunu 2 tick'ten artırmak.
+- **Ekip kararı (acil değil):** Paket kaybında sunucuda karakter o tick durur; sunucu son girdiyi birkaç tick tekrar kullanabilir. His ve hile yüzeyini etkilediği için birlikte karar verilmeli.
+
 - [ ] Çekirdek döngü oynanabilir halde, placeholder grafiklerle
-- [ ] İki client'ın bağlandığı en basit multiplayer
+- [X] İki client'ın bağlandığı en basit multiplayer
 
 ### M2 — Vertical slice
 - [ ] Oyunun küçük bir parçası, son kaliteye yakın haliyle
