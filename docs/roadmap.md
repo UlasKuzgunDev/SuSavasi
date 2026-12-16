@@ -48,7 +48,8 @@ M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 - [X] A1 — Asset akışı denemesi (en fazla 1 hafta): su tabancası + karakter, görselden 3D'ye → Blender → Unity, takım rengi materyalle; lisans tablosunu doldur. Adım sürelerini not etme şartı ekip kararıyla kaldırıldı. Sonuçlar: `docs/assets.md` → A1 sonuçları. Yöntem kararı ekipçe verilecek.
 - [X] A2 — Su efektleri: su akışı, sıçrama, ıslak karakterden damlama (Particle System, Shader Graph). Prefab'lar ve kullanımı: `docs/assets.md` → Su efektleri (A2). Oyuna bağlama N2 (atış, mermi, isabet) ve G3'te (ıslaklık).
 - [X] A3 — HUD (uGUI): ıslaklık barı, can, su, yeniden doğma sayacı; önce sahte değerlerle, G3 sonrası gerçek değerlerle. HUD ve kullanımı: `docs/assets.md` → HUD (A3). Gerçek değerlere bağlama G3/N3'te (`PlayerHud.Set...`).
-- [ ] A4 — Sesler: atış, ıslanma, taş kırılması.
+- [X] A4 — Sesler: atış, ıslanma (taş kırılması sesi ertelendi; prefab hazır, ses dosyası G4 sırasında eklenecek). Ses akışı ve kullanımı: `docs/assets.md` → Ses efektleri (A4). Atış ve ıslanma sesleri efekt prefab'larında, ek bağlama gerekmez.
+- [ ] A4b — Taş kırılma sesi: `SFX_StoneBreak_01` üret, `Tools/Art/Create SFX` çalıştır.
 
 #### Sıra ve bağımlılıklar
 - Hafta 1: N1 → N2 | G1 → G2 → G3 | A1 + A2
