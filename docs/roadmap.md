@@ -44,7 +44,7 @@ M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 - [ ] G5 — Greybox harita (ProBuilder): 2 base + orta alan. ProBuilder paketini bu görevde ekle, önceden duyur.
 
 **Enes — görsel, ses ve his** (branch: `feature/art-<konu>`; dokunduğu yerler: `Art/`, `Audio/`, UI prefab'ları, kendi test sahneleri `Scenes/Art*`)
-- [ ] A1 — Asset akışı denemesi (en fazla 1 hafta): su tabancası + karakter, görselden 3D'ye → Blender → Unity, takım rengi materyalle; her adımın süresini not et; lisans tablosunu doldur.
+- [X] A1 — Asset akışı denemesi (en fazla 1 hafta): su tabancası + karakter, görselden 3D'ye → Blender → Unity, takım rengi materyalle; lisans tablosunu doldur. Adım sürelerini not etme şartı ekip kararıyla kaldırıldı. Sonuçlar: `docs/assets.md` → A1 sonuçları. Yöntem kararı ekipçe verilecek.
 - [ ] A2 — Su efektleri: su akışı, sıçrama, ıslak karakterden damlama (Particle System, Shader Graph).
 - [ ] A3 — HUD (uGUI): ıslaklık barı, can, su, yeniden doğma sayacı; önce sahte değerlerle, G3 sonrası gerçek değerlerle.
 - [ ] A4 — Sesler: atış, ıslanma, taş kırılması.
