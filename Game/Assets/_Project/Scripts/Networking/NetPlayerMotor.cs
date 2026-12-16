@@ -4,8 +4,8 @@ using FishNet.Object.Prediction;
 using FishNet.Transporting;
 using FishNet.Utility.Template;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using WaterWar.Gameplay.Movement;
+using WaterWar.Gameplay.Player;
 
 namespace WaterWar.Networking
 {
@@ -54,7 +54,7 @@ namespace WaterWar.Networking
 
         private CharacterController _characterController;
         private MovementState _state;
-        private bool _jumpLatched;
+        private PlayerInputReader _reader;
         private bool _loggedGrounded;
         private MovementInput _lastTickedInput;
         private uint _lastTickedTick;
@@ -62,6 +62,7 @@ namespace WaterWar.Networking
         private void Awake()
         {
             _characterController = GetComponent<CharacterController>();
+            _reader = GetComponent<PlayerInputReader>();
             SetTickCallbacks(TickCallback.Tick | TickCallback.PostTick);
         }
 
@@ -76,9 +77,6 @@ namespace WaterWar.Networking
                 _nextDebugLog = Time.unscaledTime + 1f;
                 LogDebug();
             }
-
-            if (IsOwner && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
-                _jumpLatched = true;
         }
 
         private void LogDebug()
@@ -98,12 +96,43 @@ namespace WaterWar.Networking
         {
             Debug.Log($"[Net] Client sees player, owner {OwnerId}, isOwner {IsOwner}");
 
+            ApplyOwnership();
+
             if (_tintRenderer == null)
                 return;
 
             MaterialPropertyBlock block = new();
             block.SetColor(BaseColorId, IsOwner ? new Color(0.2f, 0.6f, 1f) : new Color(1f, 0.4f, 0.3f));
             _tintRenderer.SetPropertyBlock(block);
+        }
+
+        public override void OnOwnershipClient(NetworkConnection prevOwner)
+        {
+            ApplyOwnership();
+        }
+
+        public override void OnStopClient()
+        {
+            _reader.enabled = false;
+            LocalPlayer.Clear(FollowTarget);
+        }
+
+        // Follow the smoothed graphics child: the root moves per tick and snaps on reconcile.
+        private Transform FollowTarget => NetworkObject.GetGraphicalObject() != null ? NetworkObject.GetGraphicalObject() : transform;
+
+        // The reader is disabled on the prefab; only the owner reads input and drives the camera.
+        private void ApplyOwnership()
+        {
+            if (IsOwner)
+            {
+                _reader.enabled = true;
+                LocalPlayer.Set(FollowTarget, _reader);
+            }
+            else
+            {
+                _reader.enabled = false;
+                LocalPlayer.Clear(FollowTarget);
+            }
         }
 
         protected override void TimeManager_OnTick()
@@ -118,38 +147,7 @@ namespace WaterWar.Networking
 
         private ReplicateData BuildInput()
         {
-            return IsOwner ? new ReplicateData { Input = SampleTemporaryInput() } : default;
-        }
-
-        // Temporary: replaced by PlayerInputReader.Sample() (decision #15). Jump is latched in Update.
-        private MovementInput SampleTemporaryInput()
-        {
-            Vector2 move = Vector2.zero;
-            bool sprint = false;
-            bool aim = false;
-
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard != null)
-            {
-                if (keyboard.wKey.isPressed) move.y += 1f;
-                if (keyboard.sKey.isPressed) move.y -= 1f;
-                if (keyboard.dKey.isPressed) move.x += 1f;
-                if (keyboard.aKey.isPressed) move.x -= 1f;
-                sprint = keyboard.leftShiftKey.isPressed;
-            }
-
-            Gamepad gamepad = Gamepad.current;
-            if (gamepad != null && move == Vector2.zero)
-                move = gamepad.leftStick.ReadValue();
-
-            Mouse mouse = Mouse.current;
-            if (mouse != null)
-                aim = mouse.rightButton.isPressed;
-
-            bool jump = _jumpLatched;
-            _jumpLatched = false;
-
-            return new MovementInput { Move = move, Jump = jump, Sprint = sprint, Aim = aim, Yaw = 0f };
+            return IsOwner ? new ReplicateData { Input = _reader.Sample() } : default;
         }
 
         /// <summary>

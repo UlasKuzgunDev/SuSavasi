@@ -27,8 +27,8 @@ Transform:
   m_GameObject: {fileID: 2805442243121342693}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0, y: 0.9, z: 0}
+  m_LocalScale: {x: 0.8, y: 0.9, z: 0.8}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1900063022756025705}
@@ -101,10 +101,11 @@ GameObject:
   - component: {fileID: 1900063022756025705}
   - component: {fileID: 2298235875740638741}
   - component: {fileID: 4614633103188749740}
+  - component: {fileID: 5626305738997025711}
   - component: {fileID: 6821103808311519847}
   m_Layer: 0
   m_Name: NetPlayer
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -200,13 +201,27 @@ CharacterController:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Height: 2
-  m_Radius: 0.5
+  m_Height: 1.8
+  m_Radius: 0.4
   m_SlopeLimit: 45
   m_StepOffset: 0.3
   m_SkinWidth: 0.08
   m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Center: {x: 0, y: 0.9, z: 0}
+--- !u!114 &5626305738997025711
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5835439270533174495}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71a0f64bc8e588441a789974f37567df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: WaterWar.Gameplay::WaterWar.Gameplay.Player.PlayerInputReader
+  actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  cameraTransform: {fileID: 0}
 --- !u!114 &6821103808311519847
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -223,5 +238,5 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 2298235875740638741}
   _networkObjectCache: {fileID: 0}
   _tickCallbacks: 6
-  _movementConfig: {fileID: 0}
+  _movementConfig: {fileID: 11400000, guid: d2c8c03711846394ca72c125b39de9d4, type: 2}
   _tintRenderer: {fileID: 3441533850888513733}
