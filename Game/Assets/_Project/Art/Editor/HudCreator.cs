@@ -6,12 +6,18 @@ using WaterWar.Client.Hud;
 
 namespace WaterWar.Art.Editor
 {
-    // Create the HUD prefab. Never overwrite an existing prefab.
+    // Create the HUD prefab. Never overwrite an existing prefab; only add missing parts to it.
     public static class HudCreator
     {
         public const string UiFolder = ArtPaths.ArtRoot + "/UI";
         public const string HudPrefabPath = UiFolder + "/HUD.prefab";
 
+        const string AlertRootName = "StoneAlerts";
+        const int AlertLineCount = StoneAlertFeed.DefaultMaxEntries;
+        const float AlertLineHeight = 72f;
+        const float AlertLineWidth = 1400f;
+        const float AlertBottomOffset = 120f;
+        const int AlertFontSize = 60;
         const string SpriteResource = "UI/Skin/UISprite.psd";
         const string DotSpriteResource = "UI/Skin/Knob.psd";
 
@@ -20,12 +26,24 @@ namespace WaterWar.Art.Editor
         static readonly Color WaterColor = new Color(0.2f, 0.58f, 1f, 1f);
         static readonly Color Outline = new Color(0f, 0.05f, 0.15f, 0.9f);
 
+        // Replace only the StoneAlerts subtree (and its PlayerHud wiring) with the current defaults.
+        [MenuItem("Tools/Art/Rebuild HUD Stone Alerts")]
+        public static void RebuildStoneAlerts()
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(HudPrefabPath) == null)
+            {
+                Debug.LogError($"Rebuild HUD Stone Alerts: {HudPrefabPath} not found.");
+                return;
+            }
+            AddMissingAlertArea(true);
+        }
+
         [MenuItem("Tools/Art/Create HUD")]
         public static void CreateHud()
         {
             if (AssetDatabase.LoadAssetAtPath<GameObject>(HudPrefabPath) != null)
             {
-                Debug.Log($"Create HUD: skipped (exists): {HudPrefabPath}");
+                AddMissingAlertArea();
                 return;
             }
 
@@ -68,6 +86,121 @@ namespace WaterWar.Art.Editor
             }
         }
 
+        // Add only the stone alert area to an existing prefab. Touch nothing else; do nothing when already wired.
+        static void AddMissingAlertArea(bool rebuild = false)
+        {
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font == null)
+            {
+                Debug.LogError("Create HUD: built-in font not found, stone alert area was not added.");
+                return;
+            }
+
+            GameObject contents = null;
+            try
+            {
+                contents = PrefabUtility.LoadPrefabContents(HudPrefabPath);
+                var hud = contents.GetComponent<PlayerHud>();
+                if (hud == null)
+                {
+                    Debug.LogError($"Create HUD: {HudPrefabPath} has no PlayerHud, stone alert area was not added.");
+                    return;
+                }
+
+                var so = new SerializedObject(hud);
+                if (!rebuild && AlertAreaWired(so))
+                {
+                    Debug.Log($"Create HUD: skipped (exists, stone alerts present): {HudPrefabPath}");
+                    return;
+                }
+
+                var existing = contents.transform.Find(AlertRootName);
+                if (existing != null)
+                {
+                    if (!rebuild)
+                    {
+                        Debug.LogWarning($"Create HUD: {AlertRootName} exists but PlayerHud is not wired to it; skipped to avoid a duplicate. Wire alertRoot and alertLines by hand.");
+                        return;
+                    }
+                    Object.DestroyImmediate(existing.gameObject);
+                }
+                if (!WireAlertArea(so, contents.transform, font))
+                {
+                    Debug.LogError($"Create HUD: stone alert wiring failed, {HudPrefabPath} was not changed.");
+                    return;
+                }
+                so.ApplyModifiedPropertiesWithoutUndo();
+
+                PrefabUtility.SaveAsPrefabAsset(contents, HudPrefabPath, out bool success);
+                Debug.Log(success
+                    ? $"Create HUD: added stone alert area to existing {HudPrefabPath}"
+                    : $"Create HUD: failed to save {HudPrefabPath}");
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"Create HUD: failed with exception, stone alert area was not added. {e}");
+            }
+            finally
+            {
+                if (contents != null)
+                    PrefabUtility.UnloadPrefabContents(contents);
+            }
+        }
+
+        static bool AlertAreaWired(SerializedObject so)
+        {
+            var root = so.FindProperty("alertRoot");
+            var lines = so.FindProperty("alertLines");
+            if (root == null || lines == null || root.objectReferenceValue == null || lines.arraySize == 0)
+                return false;
+            for (int i = 0; i < lines.arraySize; i++)
+                if (lines.GetArrayElementAtIndex(i).objectReferenceValue == null)
+                    return false;
+            return true;
+        }
+
+        static bool WireAlertArea(SerializedObject so, Transform parent, Font font)
+        {
+            var root = CreateAlertArea(parent, font, out var lines);
+            bool ok = Wire(so, "alertRoot", root);
+            var property = so.FindProperty("alertLines");
+            if (property == null)
+            {
+                Debug.LogError("Create HUD: PlayerHud has no serialized field 'alertLines'.");
+                return false;
+            }
+            property.arraySize = lines.Length;
+            for (int i = 0; i < lines.Length; i++)
+                property.GetArrayElementAtIndex(i).objectReferenceValue = lines[i];
+            return ok;
+        }
+
+        // Stack above screen center, growing upward; line 0 (newest) is lowest, just above the crosshair. Each line is hidden until used.
+        static GameObject CreateAlertArea(Transform parent, Font font, out Text[] lines)
+        {
+            var area = CreateRect(AlertRootName, parent);
+            area.anchorMin = area.anchorMax = new Vector2(0.5f, 0.5f);
+            area.pivot = new Vector2(0.5f, 0f);
+            area.anchoredPosition = new Vector2(0f, AlertBottomOffset);
+            area.sizeDelta = new Vector2(AlertLineWidth, AlertLineCount * AlertLineHeight);
+
+            lines = new Text[AlertLineCount];
+            for (int i = 0; i < AlertLineCount; i++)
+            {
+                var line = CreateText(area, $"Line{i}", "", font, AlertFontSize, TextAnchor.MiddleCenter);
+                line.supportRichText = true;
+                var rect = line.rectTransform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+                rect.pivot = new Vector2(0.5f, 0f);
+                rect.anchoredPosition = new Vector2(0f, i * AlertLineHeight);
+                rect.sizeDelta = new Vector2(AlertLineWidth, AlertLineHeight);
+                line.gameObject.SetActive(false);
+                lines[i] = line;
+            }
+            area.gameObject.SetActive(false);
+            return area.gameObject;
+        }
+
         // Build the hierarchy and wire PlayerHud. Return false if any reference is missing.
         static bool BuildHud(GameObject root, Sprite sprite, Sprite dotSprite, Font font)
         {
@@ -104,6 +237,7 @@ namespace WaterWar.Art.Editor
             ok &= Wire(so, "waterText", waterText);
             ok &= Wire(so, "respawnRoot", respawnRoot);
             ok &= Wire(so, "respawnText", respawnText);
+            ok &= WireAlertArea(so, root.transform, font);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             respawnRoot.SetActive(false);
