@@ -36,6 +36,7 @@ Repo public; içine giren her şeyi, sonradan silinse bile git geçmişinde herk
 - Her dosyanın yanındaki `.meta` dosyası da commit'lenir. `.meta` olmadan dosyanın referansları bozulur.
 - Bir sahne (`.unity`) üzerinde aynı anda tek kişi çalışır. Sistemler mümkün olduğunca ayrı prefab'larda tutulur.
 - `Library/`, `Temp/`, `Logs/` gibi klasörler her bilgisayarda Unity tarafından üretilir ve repoya girmez.
+- Yerel oyuncuyu her zaman `LocalPlayer` ile bul (karar #16). `FindWithTag("Player")` kullanma: ağlı oyunda birden çok "Player" etiketli karakter olur ve rastgele biri döner; hata tek oyunculu denemede görünmez.
 
 ### Kurulum (her bilgisayarda bir kez)
 1. Unity Hub ile 6000.7.0f1 sürümünü kurun.

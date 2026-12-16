@@ -67,6 +67,13 @@ Su tabancası, su balonu gibi su tabanlı silahlarla insanların hayatta kalmaya
   - Pompalı su tüfeği (yakın mesafe, açılır)
   - Uzun menzilli tazyikli tabanca / sniper (açılır)
 - Her oyuncu maça temel silahlarla başlar.
+- **Su tabancası (M1):**
+  - **Ateş:** Sol tık basılı tutulduğu sürece sürekli fışkırır; hazne boşalınca durur.
+  - **Mermi:** Su damlası uçar ve yerçekimiyle düşer; uzağa ateş ederken yukarı nişan almak gerekir (yay çizer). Yerçekimi, mermi hızı ve menzil silaha özel ayardır; diğer silahlar farklı değerler kullanır.
+  - **İsabet hassasiyeti:** Kalçadan ateşte biraz saçılma olur; nişan alırken (sağ tık) saçılma olmaz.
+  - **Hazne:** Sadece depodan dolar (bkz. Su); kendiliğinden dolmaz.
+  - **Değerler:** Hazne büyüklüğü, atış hızı, atış başına su, saçılma ve yerçekimi ayar dosyasında durur. Başlangıç değerleri deneme sahnesinde oynanarak bulunur, M1 playtest'inde kesinleşir.
+- **Takım arkadaşına ateş:** Takım arkadaşına ateş edilebilir ama hiç etkilenmez; mermi içinden geçer. Ateş eden kendini vuramaz.
 - **Silah yükseltmesi, mağaza ve para birimi yoktur.** İlerleme sadece yeni silah açarak olur; eski silahlar da seçenek olarak kalır.
 - **Silah rafı:** Base'de açılmış silahlar görünür; açılmamış silahlar saydam önizleme olarak durur.
 - **Silah açma:**
