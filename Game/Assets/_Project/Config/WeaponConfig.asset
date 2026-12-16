@@ -15,6 +15,7 @@ MonoBehaviour:
   Settings:
     Capacity: 1200
     WaterPerShot: 40
+    RefillPerTick: 14
     FireIntervalTicks: 4
     ProjectileSpeed: 30
     Gravity: 8
