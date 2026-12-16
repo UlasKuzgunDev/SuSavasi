@@ -15,7 +15,7 @@ namespace WaterWar.Gameplay.Movement
         public bool Sprint;
         public bool Aim;
 
-        /// <summary>Kameranın yatay açısı (derece).</summary>
+        /// <summary>Kameranın yatay açısı (derece). NaN/Infinity = yön yok; Step bu durumda state.Yaw'ı korur.</summary>
         public float Yaw;
     }
 }

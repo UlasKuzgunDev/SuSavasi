@@ -79,6 +79,7 @@ namespace WaterWar.Gameplay.Player
         /// Girdiyi örnekle. Çağıran taraf (netcode ya da çevrimdışı <c>LocalPlayerMotor</c>) bunu
         /// tick başına tam bir kez çağırır: Jump son çağrıdan beri basıldı bilgisidir ve çağrıyla sıfırlanır.
         /// Bir basış en fazla bir kare geç iletilebilir; Yaw kameranın son LateUpdate'teki (bir kare eski) değeridir.
+        /// Kamera bulunamazsa Yaw NaN olur (yön yok); <c>PlayerMovement.Step</c> bu durumda state.Yaw'ı korur.
         /// </summary>
         public MovementInput Sample()
         {
@@ -92,12 +93,13 @@ namespace WaterWar.Gameplay.Player
             };
         }
 
+        /// <summary>Kameranın yatay açısı; kamera yoksa NaN (yön yok).</summary>
         float ReadYaw()
         {
             var cam = cameraTransform;
             if (cam == null && Camera.main != null)
                 cam = Camera.main.transform;
-            return cam != null ? cam.eulerAngles.y : 0f;
+            return cam != null ? cam.eulerAngles.y : float.NaN;
         }
     }
 }
