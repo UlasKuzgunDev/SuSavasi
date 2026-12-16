@@ -7,7 +7,8 @@
 #
 # Model space: Blender Z up, -Y forward (the face looks toward -Y, which Unity imports as +Z), 1 unit = 1 m,
 # height 1.8 m. The parts below are authored facing +Y and turned around in build_player.
-# Root origin = ground level between the feet. The body is one mesh ("Player") under "PlayerRoot".
+# Root origin = ground level between the feet. "PlayerRoot" holds the "Armature" (21 humanoid bones, see
+# bone_table) and one mesh "Player" skinned to it, plus the two animation takes "Idle" and "Run".
 import argparse
 import math
 import os
@@ -15,7 +16,7 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", "..", ".."))
@@ -170,10 +171,14 @@ def build_tank_top(bm):
     loft(bm, [(Vector((0, 0, z)), up, rx, ry) for z, rx, ry in profile], TEAM, None, 'ngon')
 
 
-def build_shorts(bm):
+def build_pelvis(bm):
     up = Vector((0, 0, 1))
     pelvis = [(0.72, 0.205, 0.13), (0.64, 0.215, 0.14), (0.57, 0.205, 0.135)]
     loft(bm, [(Vector((0, 0, z)), up, rx, ry) for z, rx, ry in pelvis], CLOTHING, None, 'ngon')
+
+
+def build_shorts_legs(bm):
+    up = Vector((0, 0, 1))
     for sx in (1, -1):
         # Add four loops down the shorts leg so the hip bends cleanly.
         profile = [(0.64, 0.108), (0.60, 0.11), (0.54, 0.112), (0.47, 0.112)]
@@ -254,13 +259,147 @@ def build_straps(bm):
         loft(bm, rings, TEAM)
 
 
+PARTS = ("head", "neck", "eyes", "cap", "tank_top", "pelvis", "shorts_legs", "legs", "shoes", "arms",
+         "hands", "backpack", "straps")
+PART_BUILDERS = (build_head, build_neck, build_eyes, build_cap, build_tank_top, build_pelvis,
+                 build_shorts_legs, build_legs, build_shoes, build_arms, build_hands,
+                 build_backpack_tank, build_straps)
+
+# Place rig joints in final model space (Left = +X), on the arm and leg edge loops.
+HIP_Z, KNEE_Z, BALL_Y = 0.58, 0.30, -0.10
+ELBOW_S, WRIST_S, HAND_END_S = 0.21, 0.40, 0.565
+CLAVICLE_ROOT = (0.05, 0, 1.07)
+# Keep these bone heights: Unity's humanoid auto-mapper drops Chest or Neck with other spacings.
+HIPS_BONE_Z, SPINE_BONE_Z, CHEST_BONE_Z, NECK_BONE_Z, HEAD_BONE_Z, HEAD_TOP_Z = 0.60, 0.66, 0.80, 1.02, 1.22, 1.75
+# Keep the visible neck tube at these heights; the Neck bone sits lower than the tube (see above).
+NECK_MESH_Z = (1.12, 1.27)
+# Blend widths of the weight ramps around each joint, in meters.
+TORSO_RAMP, HIP_RAMP, KNEE_RAMP, ANKLE_RAMP, TOE_RAMP = 0.14, 0.07, 0.05, 0.05, 0.05
+SHOULDER_RAMP, ELBOW_RAMP, WRIST_RAMP = 0.10, 0.025, (0.04, 0.03)
+MAX_INFLUENCES = 4
+FPS = 30
+RUN_FRAMES, IDLE_FRAMES = 20, 60
+RUN_ARM_DROP, RUN_ELBOW_BEND = 28, 75  # degrees
+
+
+def side_name(x):
+    return "Left" if x > 0 else "Right"
+
+
+def bone_table():
+    """Return (name, parent, head, tail) for every bone, parents before children."""
+    hips, spine, chest, neck, head, top = (HIPS_BONE_Z, SPINE_BONE_Z, CHEST_BONE_Z, NECK_BONE_Z, HEAD_BONE_Z, HEAD_TOP_Z)
+    table = [("Hips", None, (0, 0, hips), (0, 0, spine)),
+             ("Spine", "Hips", (0, 0, spine), (0, 0, chest)),
+             ("Chest", "Spine", (0, 0, chest), (0, 0, neck)),
+             ("Neck", "Chest", (0, 0, neck), (0, 0, head)),
+             ("Head", "Neck", (0, 0, head), (0, 0, top))]
+    for side, sx in (("Left", 1), ("Right", -1)):
+        shoulder = Vector((sx * SHOULDER_X, 0, SHOULDER_Z))
+        direction = arm_direction(sx)
+        elbow, wrist = shoulder + direction * ELBOW_S, shoulder + direction * WRIST_S
+        hand_end = shoulder + direction * HAND_END_S
+        knee_x = HIP_X + (FOOT_X - HIP_X) * (HIP_Z - KNEE_Z) / (HIP_Z - ANKLE_Z)
+        table += [
+            (f"{side}Shoulder", "Chest", (sx * CLAVICLE_ROOT[0], 0, CLAVICLE_ROOT[2]), tuple(shoulder)),
+            (f"{side}UpperArm", f"{side}Shoulder", tuple(shoulder), tuple(elbow)),
+            (f"{side}LowerArm", f"{side}UpperArm", tuple(elbow), tuple(wrist)),
+            (f"{side}Hand", f"{side}LowerArm", tuple(wrist), tuple(hand_end)),
+            (f"{side}UpperLeg", "Hips", (sx * HIP_X, 0, HIP_Z), (sx * knee_x, 0, KNEE_Z)),
+            (f"{side}LowerLeg", f"{side}UpperLeg", (sx * knee_x, 0, KNEE_Z), (sx * FOOT_X, 0, ANKLE_Z)),
+            (f"{side}Foot", f"{side}LowerLeg", (sx * FOOT_X, 0, ANKLE_Z), (sx * FOOT_X, BALL_Y, 0.04)),
+            (f"{side}Toes", f"{side}Foot", (sx * FOOT_X, BALL_Y, 0.04), (sx * FOOT_X, -0.23, 0.03)),
+        ]
+    return table
+
+
+def smooth(edge0, edge1, x):
+    """Smoothstep that also accepts edge0 > edge1 (falling ramp)."""
+    t = min(1.0, max(0.0, (x - edge0) / (edge1 - edge0)))
+    return t * t * (3 - 2 * t)
+
+
+def vertex_weights(part, co):
+    """Return {bone: weight} for one vertex. Rigid parts get one bone; joints blend over the loops."""
+    side = side_name(co.x)
+    if part in ("head", "eyes", "cap"):
+        return {"Head": 1.0}
+    if part in ("backpack", "straps"):
+        return {"Chest": 1.0}
+    if part == "pelvis":
+        return {"Hips": 1.0}
+    if part == "neck":
+        t = min(1.0, max(0.0, (co.z - NECK_MESH_Z[0]) / (NECK_MESH_Z[1] - NECK_MESH_Z[0])))
+        # Give Neck half of each ring: the tube has only two rings and Unity ignores unweighted bones.
+        return {"Head": 0.5 * t, "Chest": 0.5 * (1 - t), "Neck": 0.5}
+    if part == "tank_top":
+        hips = 1 - smooth(HIPS_BONE_Z, HIPS_BONE_Z + TORSO_RAMP, co.z)
+        chest = smooth(CHEST_BONE_Z, CHEST_BONE_Z + TORSO_RAMP, co.z)
+        return {"Hips": hips, "Chest": chest, "Spine": 1 - hips - chest}
+    if part == "shorts_legs":
+        upper = smooth(HIP_Z + HIP_RAMP, HIP_Z - HIP_RAMP, co.z)
+        return {f"{side}UpperLeg": upper, "Hips": 1 - upper}
+    if part == "legs":
+        upper = 1 - smooth(KNEE_Z + KNEE_RAMP, KNEE_Z - KNEE_RAMP, co.z)
+        foot = smooth(ANKLE_Z + ANKLE_RAMP, ANKLE_Z, co.z)
+        return {f"{side}UpperLeg": upper, f"{side}Foot": foot, f"{side}LowerLeg": 1 - upper - foot}
+    if part == "shoes":
+        toes = smooth(BALL_Y, BALL_Y - TOE_RAMP, co.y)
+        return {f"{side}Toes": toes, f"{side}Foot": 1 - toes}
+    # Weight arms and hands along one chain so the wrist stays continuous across the weld.
+    shoulder = Vector((SHOULDER_X if co.x > 0 else -SHOULDER_X, 0, SHOULDER_Z))
+    s = (co - shoulder).dot(arm_direction(1 if co.x > 0 else -1))
+    clavicle = 1 - smooth(0.0, SHOULDER_RAMP, s)
+    lower = smooth(ELBOW_S - ELBOW_RAMP, ELBOW_S + ELBOW_RAMP, s)
+    hand = smooth(WRIST_S - WRIST_RAMP[0], WRIST_S + WRIST_RAMP[1], s)
+    return {f"{side}Shoulder": clavicle, f"{side}UpperArm": (1 - clavicle) * (1 - lower),
+            f"{side}LowerArm": (1 - clavicle) * lower * (1 - hand), f"{side}Hand": (1 - clavicle) * lower * hand}
+
+
+def assign_weights(bm, part_layer, bone_names):
+    """Write normalized weights, keeping at most MAX_INFLUENCES bones per vertex."""
+    deform = bm.verts.layers.deform.verify()
+    for v in bm.verts:
+        weights = vertex_weights(PARTS[v[part_layer]], v.co)
+        top = sorted(((n, w) for n, w in weights.items() if w > 1e-4), key=lambda item: -item[1])
+        top = top[:MAX_INFLUENCES]
+        total = sum(w for _, w in top)
+        for name, w in top:
+            v[deform][bone_names.index(name)] = w / total
+
+
+def build_armature(root, mesh_obj):
+    arm_data = bpy.data.armatures.new("Armature")
+    arm = bpy.data.objects.new("Armature", arm_data)
+    bpy.context.scene.collection.objects.link(arm)
+    arm.parent = root
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='EDIT')
+    for name, parent, head, tail in bone_table():
+        bone = arm_data.edit_bones.new(name)
+        bone.head, bone.tail = head, tail
+        if parent:
+            bone.parent = arm_data.edit_bones[parent]
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for name in (b[0] for b in bone_table()):
+        mesh_obj.vertex_groups.new(name=name)
+    mesh_obj.parent = root
+    mesh_obj.modifiers.new("Armature", 'ARMATURE').object = arm
+    return arm
+
+
 def build_player():
     bm = bmesh.new()
-    for part in (build_head, build_neck, build_eyes, build_cap, build_tank_top, build_shorts, build_legs,
-                 build_shoes, build_arms, build_hands, build_backpack_tank, build_straps):
-        part(bm)
+    part_layer = bm.verts.layers.int.new("part")
+    for index, builder in enumerate(PART_BUILDERS):
+        count = len(bm.verts)
+        builder(bm)
+        for v in list(bm.verts)[count:]:
+            v[part_layer] = index
     bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi, 3, 'Z'))
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    assign_weights(bm, part_layer, [b[0] for b in bone_table()])
+    bm.verts.layers.int.remove(part_layer)
     bm.normal_update()
     mesh = bpy.data.meshes.new("Player")
     bm.to_mesh(mesh)
@@ -275,8 +414,104 @@ def build_player():
     bpy.context.scene.collection.objects.link(root)
     body = bpy.data.objects.new("Player", mesh)
     bpy.context.scene.collection.objects.link(body)
-    body.parent = root
-    return root
+    arm = build_armature(root, body)
+    return root, arm
+
+
+def rot(axis, degrees):
+    return Quaternion(axis, math.radians(degrees))
+
+
+def rot_x(degrees):
+    return rot((1, 0, 0), degrees)
+
+
+def rot_y(degrees):
+    return rot((0, 1, 0), degrees)
+
+
+def rot_z(degrees):
+    return rot((0, 0, 1), degrees)
+
+
+def run_pose(frame):
+    """Return (world-space rotation per bone, hips offset) for a run frame; X rotation tilts forward."""
+    phi = 2 * math.pi * frame / RUN_FRAMES
+    deltas = {
+        "Hips": rot_z(-4 * math.sin(phi)) @ rot_x(5),
+        "Spine": rot_z(4 * math.sin(phi)) @ rot_x(10),
+        "Chest": rot_z(8 * math.sin(phi)) @ rot_x(12),
+        "Neck": rot_x(5),
+        "Head": rot_x(0),
+    }
+    for side, sign, phase in (("Left", 1, 0.0), ("Right", -1, math.pi)):
+        swing = 32 * math.sin(phi + phase)
+        flex = 10 + 55 * max(0.0, math.cos(phi + phase)) ** 1.5
+        shin = -swing + flex
+        arm_forward = -0.9 * swing
+        adduct = rot_y(sign * RUN_ARM_DROP)
+        deltas[f"{side}UpperLeg"] = rot_x(-swing)
+        deltas[f"{side}LowerLeg"] = rot_x(shin)
+        deltas[f"{side}Foot"] = rot_x(-0.5 * shin)
+        deltas[f"{side}Toes"] = rot_x(-0.5 * shin)
+        deltas[f"{side}UpperArm"] = rot_x(-arm_forward) @ adduct
+        deltas[f"{side}LowerArm"] = rot_x(-(arm_forward + RUN_ELBOW_BEND)) @ adduct
+        deltas[f"{side}Hand"] = deltas[f"{side}LowerArm"]
+    return deltas, Vector((0, 0, -0.03 * math.cos(2 * phi)))
+
+
+def idle_pose(frame):
+    """Return (world-space rotation per bone, hips offset) for an idle frame."""
+    phi = 2 * math.pi * frame / IDLE_FRAMES
+    deltas = {
+        "Spine": rot_x(0.8 * math.sin(phi)),
+        "Chest": rot_x(1.6 * math.sin(phi)),
+        "Neck": rot_x(1.6 * math.sin(phi)),
+        "Head": rot_x(1.2 * math.sin(phi - 0.5)),
+    }
+    for side, sign in (("Left", 1), ("Right", -1)):
+        sway = rot_x(2.5 * sign * math.sin(phi + 0.6))
+        for bone in ("UpperArm", "LowerArm", "Hand"):
+            deltas[f"{side}{bone}"] = sway
+    return deltas, Vector((0, 0, 0.006 * math.sin(phi)))
+
+
+def apply_pose(arm, deltas, hips_offset):
+    """Pose every bone so its world rotation is the given delta composed with its rest rotation."""
+    identity = Quaternion()
+    for bone in arm.data.bones:
+        pose_bone = arm.pose.bones[bone.name]
+        rest = bone.matrix_local.to_3x3()
+        own = deltas.get(bone.name, identity)
+        parent = deltas.get(bone.parent.name, identity) if bone.parent else identity
+        local = rest.inverted() @ (parent.inverted() @ own).to_matrix() @ rest
+        pose_bone.rotation_mode = 'QUATERNION'
+        pose_bone.rotation_quaternion = local.to_quaternion()
+        if bone.name == "Hips":
+            pose_bone.location = rest.inverted() @ hips_offset
+
+
+def create_action(arm, name, last_frame, pose_fn):
+    action = bpy.data.actions.new(name)
+    arm.animation_data_create().action = action
+    for frame in range(last_frame + 1):
+        apply_pose(arm, *pose_fn(frame))
+        for pose_bone in arm.pose.bones:
+            pose_bone.keyframe_insert("rotation_quaternion", frame=frame)
+            if pose_bone.name == "Hips":
+                pose_bone.keyframe_insert("location", frame=frame)
+    # Push the action into its own NLA track: strip names become the FBX take names ("Idle", "Run").
+    arm.animation_data.action = None
+    strip = arm.animation_data.nla_tracks.new().strips.new(name, 0, action)
+    strip.extrapolation = 'NOTHING'  # Leave the rig at rest outside the clip.
+    return action
+
+
+def build_animations(arm):
+    bpy.context.scene.render.fps = FPS
+    actions = [create_action(arm, "Idle", IDLE_FRAMES, idle_pose), create_action(arm, "Run", RUN_FRAMES, run_pose)]
+    apply_pose(arm, {}, Vector())
+    return actions
 
 
 def triangle_count(root):
@@ -288,6 +523,7 @@ def triangle_count(root):
 
 
 def export_fbx(root, path):
+    bpy.context.scene.frame_set(-10)  # Park the timeline outside both strips so the bind pose is the rest pose.
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.object.select_all(action='DESELECT')
     root.select_set(True)
@@ -297,7 +533,7 @@ def export_fbx(root, path):
     bpy.ops.export_scene.fbx(
         filepath=path,
         use_selection=True,
-        object_types={'EMPTY', 'MESH'},
+        object_types={'EMPTY', 'MESH', 'ARMATURE'},
         global_scale=1.0,
         apply_unit_scale=True,
         apply_scale_options='FBX_SCALE_UNITS',
@@ -307,6 +543,11 @@ def export_fbx(root, path):
         use_mesh_modifiers=True,
         mesh_smooth_type='FACE',
         add_leaf_bones=False,
+        bake_anim=True,
+        bake_anim_use_all_actions=False,
+        bake_anim_use_nla_strips=True,
+        bake_anim_force_startend_keying=True,
+        bake_anim_simplify_factor=0.0,
         path_mode='AUTO',
     )
 
@@ -356,8 +597,18 @@ def render_views(cam, render_dir, suffix, views):
         bpy.ops.render.render(write_still=True)
 
 
-def render_previews(render_dir):
+def render_pose(cam, render_dir, name, arm, action, frame):
+    arm.animation_data.action = action
+    bpy.context.scene.frame_set(frame)
+    render_views(cam, render_dir, f"_{name}", {"side": (6, 0, 0.9)})
+    arm.animation_data.action = None
+    apply_pose(arm, {}, Vector())
+
+
+def render_previews(render_dir, arm, actions):
     os.makedirs(render_dir, exist_ok=True)
+    for track in arm.animation_data.nla_tracks:
+        track.mute = True  # Mute tracks so only the active action poses the rig.
     cam = setup_render_scene()
     views = {
         "front": (0, -6, 0.9),
@@ -366,6 +617,10 @@ def render_previews(render_dir):
         "three_quarter": (4.2, -4.2, 2.2),
     }
     render_views(cam, render_dir, "", views)
+    by_name = {a.name: a for a in actions}
+    for frame in (0, 5, 10, 15):
+        render_pose(cam, render_dir, f"run_{frame:02d}", arm, by_name["Run"], frame)
+    render_pose(cam, render_dir, "idle_30", arm, by_name["Idle"], 30)
     # Recolor the team slot to pink for a render-only team color check.
     team = bpy.data.materials["M_TeamColor"]
     team.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = PREVIEW_TEAM_COLOR
@@ -375,12 +630,13 @@ def render_previews(render_dir):
 def main():
     args = parse_args()
     reset_scene()
-    root = build_player()
+    root, arm = build_player()
+    actions = build_animations(arm)
     print("TRIANGLES:", triangle_count(root))
     export_fbx(root, args.fbx)
     print("EXPORTED:", args.fbx)
     if args.render_dir:
-        render_previews(args.render_dir)
+        render_previews(args.render_dir, arm, actions)
 
 
 main()

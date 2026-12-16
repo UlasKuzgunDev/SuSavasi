@@ -5,7 +5,9 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "WaterWar.Shared",
-        "WaterWar.Gameplay"
+        "WaterWar.Gameplay",
+        "WaterWar.Client",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor"

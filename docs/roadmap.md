@@ -25,6 +25,7 @@ M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 - `WaterWar.Gameplay`: Unity'den ve ağdan bağımsız saf oynanış mantığı (saf C# sınıfları), EditMode testli. Tasarım değerleri ScriptableObject ayar dosyalarında.
 - `WaterWar.Networking`: bu mantığı Fish-Net ile sunucuda otoriter olarak çalıştırır, client'ta prediction için kullanır, durumu senkronize eder.
 - `WaterWar.Shared`: ikisinin ortak kullandığı küçük tipler.
+- `WaterWar.Client`: sadece client'ta çalışan kod (kamera, çevrimdışı deneme bileşeni; ileride HUD, efekt, ses). Networking buna bağlanmaz, sunucu derlemesine girmez.
 
 #### Görev dağılımı
 
@@ -35,15 +36,15 @@ M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 - [ ] N4 — Minimal maç akışı: bağlan → base'de doğ → rakibin taşı kırılıp rakip ölünce kazan.
 - [ ] PlayMode test assembly'si (netcode testleri için) ve Networking assembly'sinin Fish-Net'le ilk gerçek derlemesi (N1 içinde).
 
-**Süleyman — oynanış mantığı ve harita** (branch: `feature/gameplay-<konu>`; dokunduğu yerler: `Scripts/Gameplay/`, `Config/`, `Tests/EditMode/`, ana sahne)
-- [ ] G1 — Hareket ve üçüncü şahıs kamera: hareket hesabı saf C#, testli; Input System kontrolleri.
+**Süleyman — oynanış mantığı ve harita** (branch: `feature/gameplay-<konu>`; dokunduğu yerler: `Scripts/Gameplay/`, `Scripts/Client/` (kamera ve çevrimdışı deneme), `Config/`, `Tests/EditMode/`, ana sahne, `Scenes/MovementTest`)
+- [X] G1 — Hareket ve üçüncü şahıs kamera: hareket hesabı saf C#, testli; Input System kontrolleri. (PR #16, #20, #25; kararlar #14–#16. Netcode bağlantı noktaları: `PlayerMovement.Step`, `PlayerInputReader.Sample()`, `LocalPlayer.Set/Clear`. Deneme sahnesi: `Scenes/MovementTest`.)
 - [ ] G2 — Su tabancası mantığı: su miktarı, atış hızı, doldurma hızı (ScriptableObject).
 - [ ] G3 — Islaklık, hastalık ve can mantığı (GDD'ye göre); HUD'un okuyacağı değerleri baştan tanımla.
 - [ ] G4 — Taş ve depo mantığı: su üretimi, taşın canı, basılı tutarak doldurma, bekleme süresi formülü.
 - [ ] G5 — Greybox harita (ProBuilder): 2 base + orta alan. ProBuilder paketini bu görevde ekle, önceden duyur.
 
 **Enes — görsel, ses ve his** (branch: `feature/art-<konu>`; dokunduğu yerler: `Art/`, `Audio/`, UI prefab'ları, kendi test sahneleri `Scenes/Art*`)
-- [ ] A1 — Asset akışı denemesi (en fazla 1 hafta): su tabancası + karakter, görselden 3D'ye → Blender → Unity, takım rengi materyalle; her adımın süresini not et; lisans tablosunu doldur.
+- [X] A1 — Asset akışı denemesi (en fazla 1 hafta): su tabancası + karakter, görselden 3D'ye → Blender → Unity, takım rengi materyalle; lisans tablosunu doldur. Adım sürelerini not etme şartı ekip kararıyla kaldırıldı. Sonuçlar: `docs/assets.md` → A1 sonuçları. Yöntem kararı ekipçe verilecek.
 - [ ] A2 — Su efektleri: su akışı, sıçrama, ıslak karakterden damlama (Particle System, Shader Graph).
 - [ ] A3 — HUD (uGUI): ıslaklık barı, can, su, yeniden doğma sayacı; önce sahte değerlerle, G3 sonrası gerçek değerlerle.
 - [ ] A4 — Sesler: atış, ıslanma, taş kırılması.

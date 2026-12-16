@@ -10,7 +10,7 @@ namespace WaterWar.Gameplay.Movement
         /// <summary>x = sağa yan yürüme, y = ileri. Kamera yönüne göre; uzunluk en fazla 1 beklenir.</summary>
         public Vector2 Move;
 
-        /// <summary>Bu tick'te zıplama tuşuna basıldı (kenar, basılı tutma değil). Tuşu tutmak tekrar zıplatmaz; netcode tick'ler arası basışları biriktirir.</summary>
+        /// <summary>Bu tick'te zıplama tuşuna basıldı (kenar, basılı tutma değil). Tuşu tutmak tekrar zıplatmaz; tick'ler arası basışları PlayerInputReader biriktirir (bkz. #15).</summary>
         public bool Jump;
         public bool Sprint;
         public bool Aim;
