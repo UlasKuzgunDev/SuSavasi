@@ -55,6 +55,7 @@ M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 - [X] A4 — Sesler: atış, ıslanma (taş kırılması sesi ertelendi; prefab hazır, ses dosyası G4 sırasında eklenecek). Ses akışı ve kullanımı: `docs/assets.md` → Ses efektleri (A4). Atış ve ıslanma sesleri efekt prefab'larında, ek bağlama gerekmez.
 - [X] A4b — Taş kırılma sesi: haritadaki herkesin duyduğu 2D duyuru sesi (`SFX_StoneBreak`). Ses geçici; değişince aynı adla klasöre koyup `Tools/Art/Create SFX` çalıştır. Oyuna bağlama G4/N3'te; olay bütün oyunculara gitmeli (`docs/assets.md` → Ses efektleri (A4)).
 - [X] A3b — Taş kırıldı HUD uyarısı: "[Takım] takımının taşı kırıldı", taş kırılma sesiyle aynı anda (#21). Önce sahte değerle; gerçek olaya bağlama G4/N3'te. Ekranda görünen yazı "[Takım] takımının taşı yok edildi" ("kırıldı" değişti; #21 ve GDD ayrı docs branch'inde güncellenecek). Yapıldı: `PlayerHud.ShowStoneBroken(takımAdı, renk)`, ayrıntı `docs/assets.md` → HUD (A3).
+- [X] A5 — Hortum: sırttaki tüpün altından tabancadaki süs haznenin kapağına, kodla çizilen boru ve iki ucunda kovan (#22). Tabanca modeli, namlu ve mermi çıkış noktası değişmedi. Kullanım ve ayarlar: `docs/assets.md` → Hortum (A5). Oyuna bağlama: oyuncu doğunca client'ta `WaterHose.Attach` (N2/N3).
 
 #### Sıra ve bağımlılıklar
 - Hafta 1: N1 → N2 | G1 → G2 → G3 | A1 + A2

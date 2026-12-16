@@ -89,6 +89,41 @@ Kurallar:
 - Renkler ve boyutlar başlangıç değeridir; prefab'da Inspector'dan ayarlanır.
 - Taş uyarısı: takım adı ve rengi çağıran koddan gelir. Yazı kalıbı `PlayerHud` Inspector'ında `Alert Format` alanındadır (varsayılan `{0} takımının taşı yok edildi`, `{0}` takım rengiyle yazılır). Uyarılar ekranın tam ortasının 120 px üstünde, 60 punto büyük yazıyla çıkar; en fazla 5 uyarı yukarı doğru dizilir (yeni olan en altta, nişangâha en yakın), her biri 4 sn görünür, son 0,5 sn solar; takım adı 24 karaktere kırpılır, `<` `>` temizlenir. Deneme sahnesinde 1: tek uyarı, 2: beş uyarı birden. Var olan HUD prefab'ına `Tools/Art/Create HUD` yalnız eksik uyarı alanını ekler; yerleşimi değiştirince `Tools/Art/Rebuild HUD Stone Alerts` yalnız `StoneAlerts` alt ağacını yeniler.
 
+## Hortum (A5)
+Karar #22: su sırttaki tüpte durur, bir hortum tüpü tabancaya bağlar; tabancadaki mavi hazne süs olarak kalır. Hortum modelden gelmez, kodla çizilir: `WaterWar.Client.Effects.WaterHose` her karede animasyondan sonra (`LateUpdate`) çapalardan geçen yumuşak bir eğri boyunca 6 kenarlı bir boru ağı üretir; iki ucuna, hortumdan biraz kalın (yarıçap 0,03 m, boy 3,5 cm) kısa birer bağlantı kovanı (fitting) konur. Fizik ve sallanma yoktur. Eğri bütün çapalardan geçtiği için uçlar tüpten ve tabancadan kopmaz; kol kalkınca hortum kendiliğinden uzar (Idle ~1,44 m, Aim ~1,59 m).
+
+Oluşturma: `Tools/Art/Create Water Hose` materyali (`Art/Materials/M_Hose`, koyu yeşilimsi gri; kovanlar aynı materyali kullanır) ve prefab'ı (`Art/Effects/Prefabs/FX_WaterHose`) üretir; var olanı ezmez. Deneme sahnesi `Scenes/ArtHose` (`Tools/Art/Create Hose Test Scene`): Idle, Run ve Aim pozunda üç karakter, tabancalı ve hortumlu; build listesine eklenmez, poz bileşeni (`HosePosePreview`) sadece editörde derlenir.
+
+Çalışma zamanında bağlama (sadece client, karar #16; ağ prefab'ına konmaz):
+
+```csharp
+WaterHose.Attach(hosePrefab, playerModelRoot);   // hosePrefab: FX_WaterHose'daki WaterHose bileşeni
+```
+
+`playerModelRoot` içinde `Chest`, `Spine`, `RightLowerArm` ve `WeaponSocket` kemikleri bulunan karakter modelidir (`Player.fbx` örneği). `Attach` önce bütün kemikleri bulur, sonra kemiklere görünmez çapa objeleri ekler ve hortumu çocuk olarak koyar; aynı karaktere ikinci çağrı mevcut hortumu döndürür, kemik eksikse uyarı verip `null` döner (çapa bırakmaz). Tabanca ayrı bağlanır (`WeaponSocket`'in çocuğu); hortum tabancaya değil `WeaponSocket`'e bağlıdır, tabanca değişse de çalışır. Çapa eksikse hortum gizlenir.
+
+Çapalar ve ayar (`FX_WaterHose` prefab'ında `WaterHose → Anchor Specs`; konumlar kemiğin yerel uzayında, metre; sıra tüpten tabancayadır). İlk iki ve son iki çapa uçlardaki çıkış yönünü ve kovan eksenini belirler:
+
+| # | Kemik | Yerel konum | Yeri |
+|---|---|---|---|
+| 0 | `Chest` | (0, -0,10, -0,245) | Sırt tüpünün tam alt orta noktası (kovan burada) |
+| 1 | `Chest` | (0, -0,19, -0,245) | 9 cm dik aşağı; hortum tüpten düz aşağı çıkar |
+| 2 | `Spine` | (0,18, -0,11, -0,27) | Kalçanın arkası, aşağıda |
+| 3 | `Spine` | (0,34, 0,10, 0,10) | Sağ yanda, kalçanın dışında |
+| 4 | `RightLowerArm` | (0,18, 0,10, 0,12) | Dirseğin dış yanı; hortum kolun yanından geçer, kol kalkınca onunla gider |
+| 5 | `WeaponSocket` | (0,16, 0,24, 0) | Tabancanın üstünde, dışında; hortum yukarıdan yaklaşır |
+| 6 | `WeaponSocket` | (0,04, 0,21, 0,03) | Kapağın hemen üstü; kovan ekseni (hafif eğik) |
+| 7 | `WeaponSocket` | (0, 0,167, 0,043) | Tabancadaki süs haznenin kapağının üstü (kovan burada) |
+
+Hortum süs haznenin kapağına bağlanır (karar #22: hazne süstür, bu sadece görsel bağlantı noktasıdır; tabanca modeline dokunulmadı). Kapağın konumu `WeaponSocket`'e göre (0, 0,167, 0,043) (modelin `Cap` parçası). Kabza ucuna ve tabancanın arkasına bağlamak denendi: kabza ucu hortumu yumruğun içinden geçiriyordu, arka yüz ise elin arkasında 1 cm yarıçaplı sert bir dirsek yaptırıyordu. Eğri "centripetal" Catmull-Rom'dur (çapalar arası mesafe çok farklıyken kıvrılıp düğümlenmez). Yarıçap, kenar sayısı, bölüm sayısı ve kovan ölçüleri `WaterHose`'un Inspector alanlarındadır. Çapa değişince prefab'daki değerleri elle düzelt (ya da prefab'ı silip menüyü yeniden çalıştır; varsayılanlar `WaterHose.cs` içinde).
+
+Kontrol: `Tools/Art/Check Hose Clearance` karakteri Idle, Run (8 kare), Aim (4 kare) ve Aim+Run (4 kare) pozlarında örnekler. Hortumun orta çizgisinin gövdeye (el ve baş dahil, sırt tüpü hariç) ve tabancaya uzaklığından hortum yarıçapını çıkarıp Console'a yazar; negatif değer gövdeye girmek demektir. Ayrıca en sıkı bükülme yarıçapını (`bend`) yazar; ölçüt: en sıkı bükülme ≥ 4 cm (şu an 4,6 cm), altı sert kıvrım sayılır. Uçlardaki kovan boyu (3,5 cm) sayılmaz. Animasyon, model veya çapa değişince çalıştır. Son ölçüm: gövdeye (el ve baş dahil) en az 51 mm, tabancaya (kapak yanı) en az 12 mm, en sıkı bükülme 4,6–5,1 cm; hortum boyu Idle ~1,44 m, Aim ~1,59 m.
+
+Notlar:
+- Tabanca FBX'i, dönüştürme script'i, prefab'ı ve `Muzzle` değişmedi; `MuzzleOffset` / `AimMuzzleOffset` aynı kalır.
+- Hortum sadece görüntüdür; sunucu bilmez. Gözlemci client'larda da aynı `Attach` çağrılır.
+- Hortum bileşeni `LateUpdate`'te çalışır (`DefaultExecutionOrder(100)`); animasyon ve `PlayerAnimationDriver`'dan sonra gelir.
+
 ## Ses efektleri (A4)
 Ses dosyaları `Audio/SFX/` altındadır ve adın başı hangi sese bağlanacağını belirler: `SFX_Shot_`, `SFX_WetHit_`, `SFX_StoneBreak_` (ör. `SFX_Shot_01.wav`, `SFX_Shot_02.wav`). Unity'nin okuduğu formatlar `.wav`, `.mp3`, `.ogg`, `.aif`; `.m4a` okunmaz, önce dönüştürülür. Kısa seslerde `.wav` tercih edilir (`.mp3` başa kısa bir boşluk ekler). Dosya eklendikten sonra `Tools/Art/Create SFX` çalıştırılır; menü klipleri prefab'lara bağlar, eksik bileşeni ekler, elle değiştirilmiş AudioSource ayarlarını ezmez. Klasörde bir sesin dosyası yoksa var olan bağlantıyı silmez, uyarı verir. Import ayarları (`AudioImportPostprocessor`) dosya ilk girdiğinde bir kez uygulanır: SFX mono, Decompress On Load, Vorbis; `Audio/Music/` Streaming.
 
