@@ -96,14 +96,15 @@ Deneme sahnesi `Scenes/ArtSfx` (`Tools/Art/Create SFX Test Scene`): 1 tek atış
 |---|---|---|
 | Atış (`SFX_Shot_`) | `FX_WaterMuzzle` | Efekt oluşturulunca kendiliğinden; ek kod gerekmez. |
 | Islanma (`SFX_WetHit_`) | `FX_WaterSplash` | Efekt oluşturulunca kendiliğinden. Su bir yüzeye ya da oyuncuya çarpınca çalar; yakındaki herkes duyar (3D ses). |
-| Taş kırılması (`SFX_StoneBreak_`) | `Audio/Prefabs/SFX_StoneBreak` | Henüz ses dosyası yok. G4/N3'te taş kırılınca `Instantiate(prefab, taşın konumu, Quaternion.identity)`; kendini yok eder. |
+| Taş kırılması (`SFX_StoneBreak_`) | `Audio/Prefabs/SFX_StoneBreak` | Haritadaki herkese duyuru: **2D ses**, oyuncu nerede olursa olsun aynı yükseklikte duyulur; klip stereo kalır. G4/N3'te taş kırılınca her client'ta `Instantiate(prefab)`; kendini yok eder. **Netcode:** "taş kırıldı" olayı mesafeye bakılmadan bütün oyunculara gönderilmeli (Fish-Net observer koşulları uzaktaki oyuncuyu dışarıda bırakmamalı). |
 
 Kurallar:
 - Her ses `RandomOneShot` (`WaterWar.Client`) ile çalar: listeden rastgele bir klip, perde 0,92–1,08 arası, ses düzeyi ±%5. Aynı klip art arda çalmaz. Aynı sesten aynı anda en fazla `maxVoices` tanesi çalar (atış ve ıslanma 4, taş 2); fazlası sessiz kalır, efekt yine görünür.
 - Her sesten 3–4 farklı versiyon üretilmesi önerilir; tek klip basılı ateşte tekrar ediyormuş gibi duyulur.
 - Efekt objesi ses bitene kadar yaşar; ses çalmazsa efektin kendi süresiyle yok olur.
 - Sesler sadece client'tadır (karar #16); ağ prefab'ına (NetworkObject) konmaz. Sunucu sesi bilmez, efekti oynatan olay sesi de çalar.
-- Ses düzeyi ve duyulma mesafesi (min 2 m, max 35 m; taş 4–80 m) başlangıç değeridir; prefab'daki AudioSource'tan ayarlanır.
+- Ses düzeyi ve duyulma mesafesi (min 2 m, max 35 m) başlangıç değeridir; prefab'daki AudioSource'tan ayarlanır. Taş sesinin 2D olması (`spatialBlend = 0`) tasarım kuralıdır: `Tools/Art/Create SFX` her çalıştığında bunu zorlar ve taş kliplerini stereo içe aktarır (diğer SFX mono).
+- 30. dakikada bütün taşlar aynı anda kırılır (GDD); aynı anda en fazla 2 taş sesi çalar. O ana özel bir ses gerekip gerekmediğine playtest'te karar verilir.
 - AudioMixer henüz yok; ayarlar menüsünde ses düzeyi gerektiğinde eklenir.
 
 ## Bütçeler (başlangıç tahmini, motor seçilince ve testten sonra güncellenecek)
@@ -192,5 +193,5 @@ Repo public: buraya giren her asset dağıtılmış sayılır. Bir aracı kullan
 | Su efektleri (`Art/Effects/`: prefab'lar, `T_WaterDroplet`, materyaller) | Unity, Editor script'i (`WaterFxCreator.cs`) | Ücretsiz | Evet | Evet | Kendi üretimimiz; doku script'le üretiliyor. |
 | Su parçacığı shader'ı (`SG_WaterParticle`) | Unity Shader Graph, elle (Enes) | Ücretsiz | Evet | Evet | Kendi üretimimiz. |
 | HUD (`Art/UI/HUD.prefab`) | Unity, Editor script'i (`HudCreator.cs`); Unity'nin yerleşik UI sprite'ları ve `LegacyRuntime.ttf` fontu | Ücretsiz | Evet | Evet | Kendi üretimimiz; sprite ve font Unity ile gelir. |
-| Atış sesi (`Audio/SFX/SFX_Shot_01.wav`), ıslanma sesi (`SFX_WetHit_01.mp3`) | ElevenLabs Sound Effects (yapay zeka üretimi); atış sesi ffmpeg ile `.wav`'a çevrildi, baştaki sessizlik kırpıldı | Ücretli (Enes'in hesabı) | Evet (ücretli planda; Terms of Service §1(c)) | Belirsiz | ElevenCreative Terms Exhibit 4 §2 (09.10.2026): oyun içinde kullanım serbest; çıktıyı tek başına satmak, ses kütüphanesine koymak ve "isolated audio files or samples" olarak erişime açmak yasak. Public repoda ham dosya bu maddeye girebilir. Ekip riski kabul etti; yayından önce repo private yapılacak. Şartlar 2026-12-16'da okundu: https://elevenlabs.io/creative-terms |
+| Atış sesi (`Audio/SFX/SFX_Shot_01.wav`), ıslanma sesi (`SFX_WetHit_01.mp3`), taş kırılma sesi (`SFX_StoneBreak_01.mp3`, geçici, değişebilir) | ElevenLabs Sound Effects (yapay zeka üretimi); atış sesi ffmpeg ile `.wav`'a çevrildi, baştaki sessizlik kırpıldı | Ücretli (Enes'in hesabı) | Evet (ücretli planda; Terms of Service §1(c)) | Belirsiz | ElevenCreative Terms Exhibit 4 §2 (09.10.2026): oyun içinde kullanım serbest; çıktıyı tek başına satmak, ses kütüphanesine koymak ve "isolated audio files or samples" olarak erişime açmak yasak. Public repoda ham dosya bu maddeye girebilir. Ekip riski kabul etti; yayından önce repo private yapılacak. Şartlar 2026-12-16'da okundu: https://elevenlabs.io/creative-terms |
 | Ses altyapısı (`RandomOneShot`, `SfxCreator.cs`, `SFX_StoneBreak.prefab`) | Unity, Editor script'i | Ücretsiz | Evet | Evet | Kendi üretimimiz. |
