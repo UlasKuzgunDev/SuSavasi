@@ -14,6 +14,17 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 
 ---
 
+### #21 — Taş kırılınca herkese 2D kırılma sesi ve HUD uyarısı; olay mesafeden bağımsız bütün client'lara gider
+- Tarih: 2026-12-16
+- Durum: Kabul edildi
+- Bağlam: Taş kırılması oyun durumunu bütün oyuncular için değiştirir; o takım artık yeniden doğamaz (GDD → Yeniden doğma). A4b'de (PR #43) taş kırılma sesi haritadaki herkesin duyduğu 2D ses olarak yapıldı. Enes, Fish-Net'in mesafe koşulları (observer) uzaktaki oyuncuyu dışarıda bırakırsa uzaktaki oyuncunun olayı ve sesi alamayacağını belirtti. Şu an projede observer koşulu yok; her client her nesneyi görüyor.
+- Karar:
+  - Taş kırılınca tek bir ses çalar: `SFX_StoneBreak`, 2D (`spatialBlend = 0`); oyuncu nerede olursa olsun aynı yükseklikte duyulur. Ayrı bir uyarı sesi yoktur.
+  - Sesle aynı anda her oyuncunun ekranında HUD uyarısı çıkar: "[Takım] takımının taşı kırıldı".
+  - "Taş kırıldı" olayı mesafeden bağımsız olarak bütün client'lara ulaşır. İleride mesafe koşulu eklenirse taş nesneleri bunun dışında tutulur ya da olay maç düzeyindeki global bir nesneden yayınlanır.
+- Alternatifler: Taşın konumundan gelen 3D kırılma sesi (uzaktaki oyuncu duymaz ya da kısık duyar; olay herkesi etkilediği için reddedildi); kırılma sesine ek ayrı bir global uyarı sesi (iki ses gereksiz, kırılma sesi zaten herkese duyuluyor; reddedildi); HUD uyarısı olmadan sadece ses (hangi takımın taşının kırıldığı sesle anlaşılmaz; reddedildi).
+- Sonuçları: N3'te taş kırılma olayı bütün client'lara gönderilir (kabul ölçütü). HUD'a yeni bir uyarı alanı gerekir (A3b, Enes); gerçek olaya bağlama G4/N3'te yapılır. 30. dakikada bütün taşlar aynı anda kırılınca birden çok uyarı ve ses üst üste gelir; nasıl gösterileceğine playtest'te bakılır.
+
 ### #20 — Yapay zekayla üretilen sesler public repoda tutulur, yayından önce repo private yapılır
 - Tarih: 2026-12-16
 - Durum: Kabul edildi
