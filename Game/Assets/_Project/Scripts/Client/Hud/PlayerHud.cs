@@ -30,6 +30,14 @@ namespace WaterWar.Client.Hud
         [SerializeField] GameObject respawnRoot;
         [SerializeField] Text respawnText;
 
+        [Header("Stone alerts")]
+        [SerializeField] GameObject alertRoot;
+        [SerializeField] Text[] alertLines;
+        [Tooltip("{0} is replaced by the team name drawn in the team color.")]
+        [SerializeField] string alertFormat = StoneAlertFeed.DefaultFormat;
+
+        readonly StoneAlertFeed alertFeed = new StoneAlertFeed();
+
         public void SetHealth(float current, float max)
         {
             if (healthFill != null)
@@ -82,6 +90,40 @@ namespace WaterWar.Client.Hud
         {
             if (respawnRoot != null)
                 respawnRoot.SetActive(false);
+        }
+
+        public void ShowStoneBroken(string teamName, Color teamColor)
+        {
+            alertFeed.Add(teamName, teamColor, Time.unscaledTime);
+            RefreshAlerts(Time.unscaledTime);
+        }
+
+        void Update()
+        {
+            if (alertFeed.Count > 0)
+                RefreshAlerts(Time.unscaledTime);
+        }
+
+        void RefreshAlerts(float now)
+        {
+            alertFeed.Prune(now);
+            var entries = alertFeed.Entries;
+            if (alertRoot != null)
+                alertRoot.SetActive(entries.Count > 0);
+            if (alertLines == null)
+                return;
+            for (int i = 0; i < alertLines.Length; i++)
+            {
+                var line = alertLines[i];
+                if (line == null)
+                    continue;
+                bool used = i < entries.Count;
+                line.gameObject.SetActive(used);
+                if (!used)
+                    continue;
+                line.text = StoneAlertFeed.FormatLine(alertFormat, entries[i].TeamName, entries[i].Color);
+                line.canvasRenderer.SetAlpha(alertFeed.Alpha(entries[i], now));
+            }
         }
 
         void ShowRespawn(string message)
