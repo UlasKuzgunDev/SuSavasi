@@ -90,7 +90,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1
+      value: 0
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -142,7 +142,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e03d971575697d248aef51bd0a094d71, type: 3}
   m_Name: 
   m_EditorClassIdentifier: WaterWar.Client::WaterWar.Client.Audio.RandomOneShot
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 2ca43f31c6e226e48a14ad9d04bda03e, type: 3}
   key: StoneBreak
   maxVoices: 2
   pitchMin: 0.92

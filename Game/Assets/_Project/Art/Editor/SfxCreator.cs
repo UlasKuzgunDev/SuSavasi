@@ -9,7 +9,8 @@ using WaterWar.Client.Audio;
 namespace WaterWar.Art.Editor
 {
     // Add sound components to the FX prefabs and create SFX_StoneBreak. Safe to rerun:
-    // only the clip list is refreshed; existing AudioSource values are never touched.
+    // only the clip list is refreshed; existing AudioSource values are never touched,
+    // except StoneBreak spatialBlend, which is enforced to 0 (2D announcement).
     public static class SfxCreator
     {
         public const string PrefabsFolder = ArtPaths.AudioRoot + "/Prefabs";
@@ -17,7 +18,7 @@ namespace WaterWar.Art.Editor
 
         const string ShotPrefix = "SFX_Shot_";
         const string WetHitPrefix = "SFX_WetHit_";
-        const string StoneBreakPrefix = "SFX_StoneBreak_";
+        const string StoneBreakPrefix = ArtPaths.StoneBreakClipPrefix;
 
         [MenuItem("Tools/Art/Create SFX")]
         public static void CreateSfx()
@@ -28,6 +29,7 @@ namespace WaterWar.Art.Editor
 
             var shot = FindClips(ShotPrefix);
             var wetHit = FindClips(WetHitPrefix);
+            EnsureStereoImport(FindClips(StoneBreakPrefix));
             var stoneBreak = FindClips(StoneBreakPrefix);
 
             var summary = new List<string>();
@@ -36,7 +38,7 @@ namespace WaterWar.Art.Editor
 
             if (AssetDatabase.LoadAssetAtPath<GameObject>(StoneBreakPrefabPath) == null)
                 CreateStoneBreakPrefab();
-            summary.Add(Setup(StoneBreakPrefabPath, stoneBreak, "StoneBreak", 2, 4f, 80f, 1f));
+            summary.Add(Setup(StoneBreakPrefabPath, stoneBreak, "StoneBreak", 2, 4f, 80f, 1f, force2D: true));
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -47,7 +49,7 @@ namespace WaterWar.Art.Editor
                     $"Add files named {ShotPrefix}*, {WetHitPrefix}*, {StoneBreakPrefix}* and run the menu again.");
         }
 
-        static string Setup(string prefabPath, AudioClip[] clips, string label, int maxVoices, float minDistance, float maxDistance, float volume)
+        static string Setup(string prefabPath, AudioClip[] clips, string label, int maxVoices, float minDistance, float maxDistance, float volume, bool force2D = false)
         {
             if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath) == null)
             {
@@ -64,9 +66,16 @@ namespace WaterWar.Art.Editor
                 if (source == null)
                 {
                     source = root.AddComponent<AudioSource>();
-                    ConfigureNewSource(source, minDistance, maxDistance, volume);
+                    ConfigureNewSource(source, minDistance, maxDistance, volume, force2D);
                     added.Add("AudioSource");
                     changed = true;
+                }
+
+                if (force2D && source.spatialBlend != 0f)
+                {
+                    source.spatialBlend = 0f;
+                    changed = true;
+                    Debug.Log($"Create SFX: set {label} spatialBlend to 0 (2D announcement sound).");
                 }
 
                 var shot = root.GetComponent<RandomOneShot>();
@@ -122,11 +131,25 @@ namespace WaterWar.Art.Editor
             return true;
         }
 
-        static void ConfigureNewSource(AudioSource source, float minDistance, float maxDistance, float volume)
+        // Stone break is a stereo 2D announcement: keep its clips out of the mono SFX default.
+        static void EnsureStereoImport(AudioClip[] clips)
+        {
+            foreach (var clip in clips)
+            {
+                string path = AssetDatabase.GetAssetPath(clip);
+                if (!(AssetImporter.GetAtPath(path) is AudioImporter importer) || !importer.forceToMono)
+                    continue;
+                importer.forceToMono = false;
+                importer.SaveAndReimport();
+                Debug.Log($"Create SFX: set forceToMono=false on {path}.");
+            }
+        }
+
+        static void ConfigureNewSource(AudioSource source, float minDistance, float maxDistance, float volume, bool force2D = false)
         {
             source.playOnAwake = false;
             source.loop = false;
-            source.spatialBlend = 1f;
+            source.spatialBlend = force2D ? 0f : 1f;
             source.rolloffMode = AudioRolloffMode.Logarithmic;
             source.minDistance = minDistance;
             source.maxDistance = maxDistance;
@@ -140,7 +163,7 @@ namespace WaterWar.Art.Editor
             try
             {
                 var source = go.AddComponent<AudioSource>();
-                ConfigureNewSource(source, 4f, 80f, 1f);
+                ConfigureNewSource(source, 4f, 80f, 1f, force2D: true);
                 PrefabUtility.SaveAsPrefabAsset(go, StoneBreakPrefabPath);
                 Debug.Log($"Created: {StoneBreakPrefabPath}");
             }

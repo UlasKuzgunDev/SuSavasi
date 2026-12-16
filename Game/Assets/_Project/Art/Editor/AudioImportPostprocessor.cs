@@ -18,10 +18,14 @@ namespace WaterWar.Art.Editor
 
             var importer = (AudioImporter)assetImporter;
             if (assetPath.StartsWith(ArtPaths.SfxFolder + "/"))
-                Apply(importer, AudioClipLoadType.DecompressOnLoad, mono: true, preload: true);
+                Apply(importer, AudioClipLoadType.DecompressOnLoad, mono: !IsStereoSfx(assetPath), preload: true);
             else if (assetPath.StartsWith(ArtPaths.MusicFolder + "/"))
                 Apply(importer, AudioClipLoadType.Streaming, mono: false, preload: false);
         }
+
+        // Announcement sounds play in 2D stereo, so they must not be forced to mono.
+        public static bool IsStereoSfx(string path) =>
+            System.IO.Path.GetFileName(path).StartsWith(ArtPaths.StoneBreakClipPrefix, System.StringComparison.Ordinal);
 
         static void Apply(AudioImporter importer, AudioClipLoadType loadType, bool mono, bool preload)
         {
