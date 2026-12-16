@@ -162,11 +162,19 @@ namespace WaterWar.Networking
 
         protected override void TimeManager_OnTick()
         {
+            // Skip ticks on a deactivated object: a host keeps the tick subscription for a few ticks after a server despawn,
+            // until the client processes the despawn. This also stops the simulation if the motor component is disabled.
+            if (!isActiveAndEnabled)
+                return;
+
             PerformReplicate(BuildInput());
         }
 
         protected override void TimeManager_OnPostTick()
         {
+            if (!isActiveAndEnabled)
+                return;
+
             CreateReconcile();
         }
 
