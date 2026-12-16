@@ -2433,6 +2433,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: WaterWar.Client::WaterWar.Client.Audio.RandomOneShot
   clips:
   - {fileID: 8300000, guid: 282448ecef4d79c47bf03dc24a15e468, type: 3}
+  - {fileID: 8300000, guid: 1733fd63aa99f6d40bc65918cbab6354, type: 3}
+  - {fileID: 8300000, guid: 9ac932f603cbff84b82aee26e5805686, type: 3}
+  - {fileID: 8300000, guid: ba0f0c8531153b343a856ed7214164b6, type: 3}
   key: WetHit
   maxVoices: 4
   pitchMin: 0.92
