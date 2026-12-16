@@ -4,7 +4,10 @@
     "references": [
         "WaterWar.Networking",
         "FishNet.Runtime",
-        "GameKit.Dependencies"
+        "GameKit.Dependencies",
+        "WaterWar.Gameplay",
+        "Unity.InputSystem",
+        "Unity.Cinemachine"
     ],
     "includePlatforms": [
         "Editor"

@@ -13,21 +13,19 @@ namespace WaterWar.Networking.Editor
     /// </summary>
     public static class NetBuild
     {
-        private const string ScenePath = "Assets/_Project/Scenes/NetSpike.unity";
-
         [MenuItem("WaterWar/Networking/Build Linux Server")]
         public static void BuildLinuxServer()
         {
-            Build("LinuxServer", "NetSpikeServer.x86_64", StandaloneBuildSubtarget.Server, BuildOptions.None);
+            Build("LinuxServer", "NetSpikeServer.x86_64", NetSpikeSetup.ServerScenePath, StandaloneBuildSubtarget.Server, BuildOptions.None);
         }
 
         [MenuItem("WaterWar/Networking/Build Linux Client")]
         public static void BuildLinuxClient()
         {
-            Build("LinuxClient", "NetSpikeClient.x86_64", StandaloneBuildSubtarget.Player, BuildOptions.Development);
+            Build("LinuxClient", "NetSpikeClient.x86_64", NetSpikeSetup.ScenePath, StandaloneBuildSubtarget.Player, BuildOptions.Development);
         }
 
-        private static void Build(string folder, string executable, StandaloneBuildSubtarget subtarget, BuildOptions options)
+        private static void Build(string folder, string executable, string scenePath, StandaloneBuildSubtarget subtarget, BuildOptions options)
         {
             int exitCode = 1;
             StandaloneBuildSubtarget previousSubtarget = EditorUserBuildSettings.standaloneBuildSubtarget;
@@ -43,7 +41,7 @@ namespace WaterWar.Networking.Editor
                 string outputDir = GetBuildPath() ?? Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "Builds", folder));
                 BuildPlayerOptions bpo = new()
                 {
-                    scenes = new[] { ScenePath },
+                    scenes = new[] { scenePath },
                     locationPathName = Path.Combine(outputDir, executable),
                     target = BuildTarget.StandaloneLinux64,
                     subtarget = (int)subtarget,

@@ -9,7 +9,11 @@ using FishNet.Transporting.Tugboat;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using Unity.Cinemachine;
+using WaterWar.Gameplay.Movement;
+using WaterWar.Gameplay.Player;
 
 namespace WaterWar.Networking.Editor
 {
@@ -19,7 +23,11 @@ namespace WaterWar.Networking.Editor
     public static class NetSpikeSetup
     {
         private const string PrefabPath = "Assets/_Project/Prefabs/Net/NetPlayer.prefab";
-        private const string ScenePath = "Assets/_Project/Scenes/NetSpike.unity";
+        public const string ScenePath = "Assets/_Project/Scenes/NetSpike.unity";
+        // Same scene without the camera rig: the rig uses WaterWar.Client scripts, which the server build strips.
+        public const string ServerScenePath = "Assets/_Project/Scenes/NetSpikeServer.unity";
+        private const string InputActionsPath = "Assets/InputSystem_Actions.inputactions";
+        private const string CameraRigPath = "Assets/_Project/Prefabs/Player/PlayerCameraRig.prefab";
         private const string DefaultPrefabsPath = "Assets/DefaultPrefabObjects.asset";
 
         [MenuItem("WaterWar/Networking/Build NetSpike")]
@@ -29,7 +37,8 @@ namespace WaterWar.Networking.Editor
             {
                 NetworkObject prefab = BuildPrefab();
                 RegisterPrefab(prefab);
-                BuildScene(prefab);
+                BuildScene(prefab, withCamera: true, ScenePath);
+                BuildScene(prefab, withCamera: false, ServerScenePath);
                 AssetDatabase.SaveAssets();
                 Debug.Log("NetSpikeSetup: done.");
                 if (Application.isBatchMode)
@@ -48,7 +57,8 @@ namespace WaterWar.Networking.Editor
             if (!AssetDatabase.IsValidFolder("Assets/_Project/Prefabs/Net"))
                 AssetDatabase.CreateFolder("Assets/_Project/Prefabs", "Net");
 
-            GameObject root = new("NetPlayer");
+            // The camera collision filter ignores the Player tag; untagged, the camera collides with its own character.
+            GameObject root = new("NetPlayer") { tag = "Player" };
             try
             {
                 NetworkObject nob = root.AddComponent<NetworkObject>();
@@ -57,15 +67,29 @@ namespace WaterWar.Networking.Editor
                 graphics.name = "Graphics";
                 UnityEngine.Object.DestroyImmediate(graphics.GetComponent<Collider>());
                 graphics.transform.SetParent(root.transform, false);
+                // Same layout as the offline LocalPlayer prefab: root at the feet, capsule centered 0.9 above it.
+                graphics.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+                graphics.transform.localScale = new Vector3(0.8f, 0.9f, 0.8f);
 
                 CharacterController controller = root.AddComponent<CharacterController>();
-                controller.height = 2f;
-                controller.radius = 0.5f;
-                controller.center = Vector3.zero;
+                controller.height = 1.8f;
+                controller.radius = 0.4f;
+                controller.center = new Vector3(0f, 0.9f, 0f);
+
+                PlayerInputReader reader = root.AddComponent<PlayerInputReader>();
+                reader.enabled = false;
+                SerializedObject readerSo = new(reader);
+                readerSo.FindProperty("actions").objectReferenceValue = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
+                readerSo.ApplyModifiedPropertiesWithoutUndo();
 
                 NetPlayerMotor motor = root.AddComponent<NetPlayerMotor>();
                 SerializedObject motorSo = new(motor);
                 motorSo.FindProperty("_tintRenderer").objectReferenceValue = graphics.GetComponent<Renderer>();
+                string[] configGuids = AssetDatabase.FindAssets("t:MovementConfig");
+                if (configGuids.Length != 1)
+                    Debug.LogWarning($"NetSpikeSetup: found {configGuids.Length} MovementConfig assets (expected 1); NetPlayer will use MovementSettings.Default.");
+                if (configGuids.Length == 1)
+                    motorSo.FindProperty("_movementConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<MovementConfig>(AssetDatabase.GUIDToAssetPath(configGuids[0]));
                 motorSo.ApplyModifiedPropertiesWithoutUndo();
 
                 SerializedObject nobSo = new(nob);
@@ -110,7 +134,9 @@ namespace WaterWar.Networking.Editor
             AssetDatabase.SaveAssets();
         }
 
-        private static void BuildScene(NetworkObject playerPrefab)
+        // Temporary (spike): the server scene must not contain client-only objects.
+        // Replace the two scenes with one scene plus build-time stripping before the first real map scene.
+        private static void BuildScene(NetworkObject playerPrefab, bool withCamera, string path)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -126,8 +152,8 @@ namespace WaterWar.Networking.Editor
             serverSo.FindProperty("_startOnHeadless").boolValue = false;
             serverSo.ApplyModifiedPropertiesWithoutUndo();
 
-            Transform spawnA = CreateSpawn("SpawnA", new Vector3(-4f, 1.1f, 0f));
-            Transform spawnB = CreateSpawn("SpawnB", new Vector3(4f, 1.1f, 0f));
+            Transform spawnA = CreateSpawn("SpawnA", new Vector3(-4f, 0.1f, 0f));
+            Transform spawnB = CreateSpawn("SpawnB", new Vector3(4f, 0.1f, 0f));
             PlayerSpawner spawner = managerGo.AddComponent<PlayerSpawner>();
             spawner.SetPlayerPrefab(playerPrefab);
             spawner.Spawns = new[] { spawnA, spawnB };
@@ -145,16 +171,25 @@ namespace WaterWar.Networking.Editor
 
             CreateBoundaryWalls(ground.transform);
 
-            GameObject camGo = new("Main Camera") { tag = "MainCamera" };
-            camGo.AddComponent<Camera>();
-            camGo.transform.SetPositionAndRotation(new Vector3(0f, 12f, -10f), Quaternion.Euler(50f, 0f, 0f));
+            if (withCamera)
+            {
+                // Camera: a brain on the Main Camera plus the shared rig prefab. The rig is a scene object only, never on the network prefab.
+                GameObject camGo = new("Main Camera") { tag = "MainCamera" };
+                camGo.AddComponent<Camera>();
+                camGo.AddComponent<AudioListener>();
+                camGo.AddComponent<CinemachineBrain>();
+                GameObject rigPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CameraRigPath);
+                if (rigPrefab == null)
+                    throw new InvalidOperationException($"{CameraRigPath} not found.");
+                PrefabUtility.InstantiatePrefab(rigPrefab);
+            }
 
             GameObject lightGo = new("Directional Light");
             Light light = lightGo.AddComponent<Light>();
             light.type = LightType.Directional;
             lightGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 
-            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorSceneManager.SaveScene(scene, path);
         }
 
         /// <summary>
