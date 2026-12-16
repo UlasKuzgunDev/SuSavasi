@@ -54,8 +54,15 @@ namespace WaterWar.Networking
             SetTickCallbacks(TickCallback.Tick | TickCallback.PostTick);
         }
 
+        public override void OnStartServer()
+        {
+            Debug.Log($"[Net] Server spawned player, owner {OwnerId}");
+        }
+
         public override void OnStartClient()
         {
+            Debug.Log($"[Net] Client sees player, owner {OwnerId}, isOwner {IsOwner}");
+
             if (_tintRenderer == null)
                 return;
 

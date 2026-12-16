@@ -1,5 +1,6 @@
 using FishNet;
 using FishNet.Managing;
+using FishNet.Managing.Server;
 using FishNet.Managing.Transporting;
 using FishNet.Transporting;
 using UnityEngine;
@@ -23,15 +24,25 @@ namespace WaterWar.Networking
         private bool _simLatency;
         private bool _started;
 
-        private void Start()
+        private void Awake()
         {
             if (_networkManager == null)
                 _networkManager = InstanceFinder.NetworkManager;
+
+            // Own startup here; Fish-Net's headless auto-start would ignore -client and -port.
+            ServerManager serverManager = _networkManager.GetComponent<ServerManager>();
+            if (serverManager != null)
+                serverManager.SetStartOnHeadless(false);
+        }
+
+        private void Start()
+        {
 
             _port = _networkManager.TransportManager.Transport.GetPort();
             ParseArgs(out bool server, out bool client, out bool host);
 
             ApplySimulator();
+            LogConnectionEvents();
 
             if (host)
                 StartHost();
@@ -87,6 +98,13 @@ namespace WaterWar.Networking
             sim.SetLatency(SimLatencyMs);
             sim.SetPacketLoss(SimPacketLoss);
             sim.SetEnabled(_simLatency);
+        }
+
+        private void LogConnectionEvents()
+        {
+            _networkManager.ServerManager.OnServerConnectionState += args => Debug.Log($"[Net] Server state: {args.ConnectionState} (port {_port})");
+            _networkManager.ServerManager.OnRemoteConnectionState += (conn, args) => Debug.Log($"[Net] Remote client {conn.ClientId}: {args.ConnectionState}");
+            _networkManager.ClientManager.OnClientConnectionState += args => Debug.Log($"[Net] Client state: {args.ConnectionState}");
         }
 
         private void StartServer()

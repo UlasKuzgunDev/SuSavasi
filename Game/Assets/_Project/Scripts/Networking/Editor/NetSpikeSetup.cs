@@ -2,6 +2,7 @@ using System;
 using FishNet.Component.Spawning;
 using FishNet.Managing;
 using FishNet.Managing.Object;
+using FishNet.Managing.Server;
 using FishNet.Managing.Transporting;
 using FishNet.Object;
 using FishNet.Transporting.Tugboat;
@@ -114,6 +115,11 @@ namespace WaterWar.Networking.Editor
             Tugboat tugboat = managerGo.AddComponent<Tugboat>();
             transportManager.Transport = tugboat;
             manager.SpawnablePrefabs = AssetDatabase.LoadAssetAtPath<DefaultPrefabObjects>(DefaultPrefabsPath);
+
+            ServerManager serverManager = managerGo.AddComponent<ServerManager>();
+            SerializedObject serverSo = new(serverManager);
+            serverSo.FindProperty("_startOnHeadless").boolValue = false;
+            serverSo.ApplyModifiedPropertiesWithoutUndo();
 
             Transform spawnA = CreateSpawn("SpawnA", new Vector3(-4f, 1f, 0f));
             Transform spawnB = CreateSpawn("SpawnB", new Vector3(4f, 1f, 0f));
