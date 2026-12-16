@@ -7,7 +7,7 @@ namespace WaterWar.Art.Editor
     // Change clip settings here, not in the Inspector: Inspector clip edits are overwritten on reimport.
     public class CharacterImportPostprocessor : AssetPostprocessor
     {
-        const uint Version = 2;
+        const uint Version = 3;
 
         public override uint GetVersion() => Version;
 
@@ -43,7 +43,7 @@ namespace WaterWar.Art.Editor
         static bool IsLoopingClip(string clipName)
         {
             string name = clipName.Substring(clipName.LastIndexOf('|') + 1);
-            return name == "Idle" || name == "Run";
+            return name == "Idle" || name == "Run" || name == "Aim";
         }
     }
 }
