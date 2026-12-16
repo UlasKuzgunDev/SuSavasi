@@ -20,6 +20,9 @@ namespace WaterWar.Gameplay.Weapons
         /// <summary>Atış başına harcanan su. Haznede bu kadar su yoksa atış yapılmaz.</summary>
         public int WaterPerShot;
 
+        /// <summary>Doldurma sırasında tick başına eklenen su (depodan, E basılıyken). 30 Hz'de 14 ile boştan dolu ~2.9 sn. 30 Hz tick'e bağlıdır.</summary>
+        public int RefillPerTick;
+
         /// <summary>Atışlar arası tick sayısı (30 Hz'de 4 = 7.5 atış/sn). 30 Hz tick'e bağlıdır.</summary>
         public int FireIntervalTicks;
 
@@ -57,6 +60,7 @@ namespace WaterWar.Gameplay.Weapons
         {
             Capacity = 1200,
             WaterPerShot = 40,
+            RefillPerTick = 14,
             FireIntervalTicks = 4,
             ProjectileSpeed = 30f,
             Gravity = 8f,
@@ -72,7 +76,7 @@ namespace WaterWar.Gameplay.Weapons
 
         /// <summary>
         /// Geçersiz değerleri temizle: negatifler alt sınıra, NaN/Infinity varsayılana döner;
-        /// FireIntervalTicks ve LifetimeTicks en az 1, WaterPerShot en az 1, saçılma 0..45 derece.
+        /// FireIntervalTicks ve LifetimeTicks en az 1, WaterPerShot ve RefillPerTick en az 1, saçılma 0..45 derece.
         /// </summary>
         public static WeaponSettings Sanitize(in WeaponSettings s)
         {
@@ -81,6 +85,7 @@ namespace WaterWar.Gameplay.Weapons
             {
                 Capacity = Mathf.Clamp(s.Capacity, 0, 100000),
                 WaterPerShot = Mathf.Clamp(s.WaterPerShot, 1, 100000),
+                RefillPerTick = Mathf.Clamp(s.RefillPerTick, 1, 100000),
                 FireIntervalTicks = Mathf.Clamp(s.FireIntervalTicks, 1, 600),
                 ProjectileSpeed = Clamp(s.ProjectileSpeed, d.ProjectileSpeed, 0f, 1000f),
                 Gravity = Clamp(s.Gravity, d.Gravity, 0f, 1000f),

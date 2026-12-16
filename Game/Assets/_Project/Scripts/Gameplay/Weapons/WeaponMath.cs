@@ -65,6 +65,13 @@ namespace WaterWar.Gameplay.Weapons
             return state;
         }
 
+        /// <summary>Bir tick'lik doldurma: RefillPerTick kadar su ekler, Capacity'ye kırpar. Doldurma tuşu basılıyken tick başına bir kez çağır.</summary>
+        public static WeaponState Refill(WeaponState state, in WeaponSettings settings)
+        {
+            var s = WeaponSettings.Sanitize(settings);
+            return AddWater(state, s.RefillPerTick, s);
+        }
+
         /// <summary>Oyuncu id ve atış sırasından saçılma tohumu (tamsayı hash). Tick kullanılmaz (bkz. #18); iki oyuncu aynı sırada farklı sapar.</summary>
         public static uint ComputeSeed(int playerId, uint shotIndex)
         {

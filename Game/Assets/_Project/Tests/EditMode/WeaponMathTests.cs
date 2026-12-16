@@ -222,6 +222,49 @@ namespace WaterWar.Tests.EditMode
         }
 
         [Test]
+        public void Refill_AddsRefillPerTick()
+        {
+            var state = new WeaponState { Water = 100, CooldownTicks = 2, ShotIndex = 9 };
+            var next = WeaponMath.Refill(state, S);
+            Assert.AreEqual(100 + S.RefillPerTick, next.Water);
+            Assert.AreEqual(2, next.CooldownTicks);
+            Assert.AreEqual(9u, next.ShotIndex);
+        }
+
+        [Test]
+        public void Refill_ClampsAtCapacity_AndFullTankUnchanged()
+        {
+            var nearFull = new WeaponState { Water = S.Capacity - 1 };
+            Assert.AreEqual(S.Capacity, WeaponMath.Refill(nearFull, S).Water);
+            var full = new WeaponState { Water = S.Capacity };
+            Assert.AreEqual(full, WeaponMath.Refill(full, S));
+        }
+
+        [Test]
+        public void Refill_FromEmpty_TakesAboutThreeSeconds()
+        {
+            var state = new WeaponState();
+            int ticks = 0;
+            while (state.Water < S.Capacity && ticks < 10000)
+            {
+                state = WeaponMath.Refill(state, S);
+                ticks++;
+            }
+            float seconds = ticks / (float)WeaponSettings.AssumedTickRate;
+            Assert.That(seconds, Is.InRange(2.5f, 3.5f));
+        }
+
+        [Test]
+        public void Refill_BadRefillRate_IsSanitizedToAtLeastOne()
+        {
+            var bad = S;
+            bad.RefillPerTick = -5;
+            Assert.AreEqual(1, WeaponMath.Refill(new WeaponState(), bad).Water);
+            bad.RefillPerTick = 0;
+            Assert.AreEqual(1, WeaponMath.Refill(new WeaponState(), bad).Water);
+        }
+
+        [Test]
         public void Seed_IsDeterministic_AndDependsOnPlayerAndShot()
         {
             Assert.AreEqual(WeaponMath.ComputeSeed(3, 7), WeaponMath.ComputeSeed(3, 7));
