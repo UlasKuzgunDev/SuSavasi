@@ -45,6 +45,23 @@ Açık konular:
 - **Tam animasyon seti:** GDD'deki hareketler (yürüme, geri/yan yürüme, zıplama, nişan alma) için animasyonlar M1 görevlerinde yok; kimin yapacağı belirlenmeli.
 - **CI testi önerisi:** Karakterin Humanoid kaldığını ve Idle/Run kliplerinin varlığını kontrol eden bir EditMode testi, kemik yükseklikleri bozulursa bunu yakalar. `Tests/EditMode` Süleyman'ın alanında; birlikte karar verilmeli.
 
+## Su efektleri (A2)
+Efekt prefab'ları `Art/Effects/Prefabs/` altındadır ve Unity'de `Tools/Art/Create Water FX` menüsüyle oluşturulur. Menü eksik olanı oluşturur, var olanı ezmez; bir prefab'ı baştan üretmek için önce onu silin. Parçacık materyali `Art/Effects/Materials/M_WaterParticle` (Shader Graph: `Art/Effects/Shaders/SG_WaterParticle`); menü onu bulamazsa ya da shader'ı hatalıysa yedek materyalle devam eder ve konsola uyarı yazar. Deneme sahnesi `Scenes/ArtWaterFx` (`Tools/Art/Create Water FX Test Scene`); build listesine eklenmez, içindeki önizleme bileşeni sadece editörde ve development build'de derlenir.
+
+Kullanım (1 birim = 1 m):
+
+| Prefab | Ne zaman | Nasıl | Kim yok eder |
+|---|---|---|---|
+| `FX_WaterMuzzle` | Atışta | `Instantiate(prefab, muzzle.position, muzzle.rotation)`; yerel +Z yönüne püskürür. Silahla gitmesi için `Muzzle`'ın çocuğu yapılabilir. | Kendisi |
+| `FX_WaterProjectile` | Mermi uçarken | Mermi objesinin çocuğu olarak konur; hareketi mermi yapar. Ağlı mermi prefab'ının içine konabilir (bizim script'imiz yok). Çarpınca ani kesilmesin: efekti mermiden ayır (`SetParent(null)`), içindeki her `ParticleSystem` için `Stop(false, ParticleSystemStopBehavior.StopEmitting)`, sonra `Destroy(go, 0.6f)`. Mermi yok edilirken efekt hâlâ çocuğuysa damlalar ve iz anında kaybolur. Örnek: `WaterFxPreview.EndShot`. | Sahibi |
+| `FX_WaterSplash` | İsabette | `Instantiate(prefab, hit.point, Quaternion.LookRotation(hit.normal))`; yerel +Z yüzey normalidir. | Kendisi |
+| `FX_WetDrips` | Islak oyuncu | Karakterin köküne `localPosition = 0` ile çocuk olarak konur; `GetComponent<WetnessDrips>().SetWetness(0..1)`. Değer değişmezse bir şey yapmaz, her kare çağrılabilir. Damla sayısı ıslaklığın karesiyle artar. | Karakterle birlikte |
+
+Kurallar:
+- `FX_WetDrips` bizim `WetnessDrips` bileşenini (`WaterWar.Client`) içerir; karar #16 gereği ağ prefab'ına (NetworkObject) konmaz, sadece client'ta çalışma zamanında eklenir. Diğer üç prefab yalnızca Unity'nin kendi bileşenlerini içerir.
+- Efektler görüntüdür; isabet, ıslaklık ve su miktarına sunucu karar verir. Client efekti sunucudan gelen olaya göre oynatır.
+- Parçacık sayıları ve renkler başlangıç değeridir; oyun içinde denenip ayarlanır.
+
 ## Bütçeler (başlangıç tahmini, motor seçilince ve testten sonra güncellenecek)
 | Asset | Üçgen (tris) sınırı | Doku boyutu |
 |---|---|---|
@@ -128,3 +145,5 @@ Repo public: buraya giren her asset dağıtılmış sayılır. Bir aracı kullan
 | Su tabancası (`ArtSource/Weapons/WaterPistol/AquaPop.glb`, `WaterPistol.fbx`) | ChatGPT, GPT Astra (yapay zeka üretimi) | Ekip üyesinin ChatGPT hesabı | Evet | Evet | OpenAI Kullanım Şartları (1 Ocak 2026): çıktının sahibi kullanıcıdır, haklar kullanıcıya devredilir. Tek kısıt: yapay zeka çıktısı insan yapımı gibi gösterilmez. Şartlar 2026-12-16'da okundu: https://openai.com/policies/terms-of-use/ |
 | Karakter (`Player.fbx`), rig ve animasyonlar | Blender Python script'i (`ArtSource/Characters/Player/build_player.py`), Claude ajanı yazdı | Ücretsiz (Blender) | Evet | Evet | Kendi üretimimiz; dış kaynak yok. |
 | Materyaller (`Art/Materials/`) | Unity, Editor script'i | Ücretsiz | Evet | Evet | Kendi üretimimiz. |
+| Su efektleri (`Art/Effects/`: prefab'lar, `T_WaterDroplet`, materyaller) | Unity, Editor script'i (`WaterFxCreator.cs`) | Ücretsiz | Evet | Evet | Kendi üretimimiz; doku script'le üretiliyor. |
+| Su parçacığı shader'ı (`SG_WaterParticle`) | Unity Shader Graph, elle (Enes) | Ücretsiz | Evet | Evet | Kendi üretimimiz. |
