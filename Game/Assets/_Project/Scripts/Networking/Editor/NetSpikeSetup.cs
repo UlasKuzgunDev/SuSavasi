@@ -26,6 +26,9 @@ namespace WaterWar.Networking.Editor
         public const string ScenePath = "Assets/_Project/Scenes/NetSpike.unity";
         // Same scene without the camera rig: the rig uses WaterWar.Client scripts, which the server build strips.
         public const string ServerScenePath = "Assets/_Project/Scenes/NetSpikeServer.unity";
+        private const string ModelPath = "Assets/_Project/Art/Characters/Player/Player.fbx";
+        private const string AnimatorControllerPath = "Assets/_Project/Animations/Player/AC_Player.controller";
+        private const string TeamMaterialsFolder = "Assets/_Project/Art/Materials/Team";
         private const string InputActionsPath = "Assets/InputSystem_Actions.inputactions";
         private const string CameraRigPath = "Assets/_Project/Prefabs/Player/PlayerCameraRig.prefab";
         private const string DefaultPrefabsPath = "Assets/DefaultPrefabObjects.asset";
@@ -63,13 +66,24 @@ namespace WaterWar.Networking.Editor
             {
                 NetworkObject nob = root.AddComponent<NetworkObject>();
 
-                GameObject graphics = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                graphics.name = "Graphics";
-                UnityEngine.Object.DestroyImmediate(graphics.GetComponent<Collider>());
+                // Graphics is the object Fish-Net smooths and the camera follows (0.9 m above the feet, like the offline LocalPlayer's Visual).
+                // The model sits 0.9 m below it so its feet-pivot lands on the root, as in LocalPlayer.prefab.
+                GameObject graphics = new("Graphics");
                 graphics.transform.SetParent(root.transform, false);
-                // Same layout as the offline LocalPlayer prefab: root at the feet, capsule centered 0.9 above it.
                 graphics.transform.localPosition = new Vector3(0f, 0.9f, 0f);
-                graphics.transform.localScale = new Vector3(0.8f, 0.9f, 0.8f);
+
+                GameObject modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+                if (modelAsset == null)
+                    throw new InvalidOperationException($"{ModelPath} not found.");
+                GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset, graphics.transform);
+                model.name = "Model";
+                model.transform.localPosition = new Vector3(0f, -0.9f, 0f);
+                Animator animator = model.GetComponent<Animator>();
+                if (animator == null)
+                    throw new InvalidOperationException("Player.fbx has no Animator (expected Humanoid avatar).");
+                animator.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(AnimatorControllerPath);
+                animator.applyRootMotion = false;
+                model.AddComponent<PlayerAnimationDriver>();
 
                 CharacterController controller = root.AddComponent<CharacterController>();
                 controller.height = 1.8f;
@@ -84,7 +98,14 @@ namespace WaterWar.Networking.Editor
 
                 NetPlayerMotor motor = root.AddComponent<NetPlayerMotor>();
                 SerializedObject motorSo = new(motor);
-                motorSo.FindProperty("_tintRenderer").objectReferenceValue = graphics.GetComponent<Renderer>();
+                string[] teamGuids = AssetDatabase.FindAssets("t:Material", new[] { TeamMaterialsFolder });
+                Array.Sort(teamGuids, (a, b) => string.CompareOrdinal(AssetDatabase.GUIDToAssetPath(a), AssetDatabase.GUIDToAssetPath(b)));
+                SerializedProperty teamMaterials = motorSo.FindProperty("_teamMaterials");
+                teamMaterials.arraySize = teamGuids.Length;
+                for (int i = 0; i < teamGuids.Length; i++)
+                    teamMaterials.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(teamGuids[i]));
+                if (teamGuids.Length == 0)
+                    Debug.LogWarning("NetSpikeSetup: no team materials found; players keep the model's default color.");
                 string[] configGuids = AssetDatabase.FindAssets("t:MovementConfig");
                 if (configGuids.Length != 1)
                     Debug.LogWarning($"NetSpikeSetup: found {configGuids.Length} MovementConfig assets (expected 1); NetPlayer will use MovementSettings.Default.");
