@@ -10,12 +10,19 @@ namespace WaterWar.Gameplay.Player
     /// Animator Controller (AC_Player) beklentisi: <see cref="RunBlendParameter"/> 1D blend tree'yi (Idle=0, Run=1)
     /// sürer; <see cref="PlaybackSpeedParameter"/> blend tree state'inin Speed Multiplier parametresidir.
     /// </para>
+    /// <para>
+    /// Nişan: controller'da <see cref="AimLayerName"/> adlı bir üst gövde katmanı varsa <see cref="Aiming"/> bu katmanın
+    /// ağırlığını yumuşakça 0/1 arasında sürer. Katman yoksa ya da <see cref="Aiming"/> hiç ayarlanmazsa (ağ karakteri)
+    /// hiçbir şey değişmez.
+    /// </para>
     /// </summary>
     [DisallowMultipleComponent]
     public class PlayerAnimationDriver : MonoBehaviour
     {
         public const string RunBlendParameter = "RunBlend";
         public const string PlaybackSpeedParameter = "PlaybackSpeed";
+
+        public const string AimLayerName = "Aim";
 
         static readonly int RunBlendHash = Animator.StringToHash(RunBlendParameter);
         static readonly int PlaybackSpeedHash = Animator.StringToHash(PlaybackSpeedParameter);
@@ -38,12 +45,26 @@ namespace WaterWar.Gameplay.Player
         [Tooltip("Bundan hızlı ölçülen kare ışınlanma sayılır ve yok sayılır (m/s). Koşma hızının (7) yaklaşık 1,5 katı.")]
         [SerializeField] float maxPlausibleSpeed = 12f;
 
+        [Tooltip("Nişan katmanının 0 → 1 geçiş süresi (sn). Kol aniden sıçramasın diye kısa tutulur.")]
+        [SerializeField] float aimBlendTime = 0.1f;
+
+        int aimLayerIndex = -1;
+        float aimWeight;
         Vector3 lastPosition;
         bool hasLastPosition;
         bool animatorUsable;
 
         /// <summary>Yumuşatılmış yatay hız (m/s).</summary>
         public float Speed { get; private set; }
+
+        /// <summary>Nişan alınıyor mu. Varsayılan false; yerel oyuncuda Client tarafı her kare besler.</summary>
+        public bool Aiming { get; private set; }
+
+        /// <summary>Nişan katmanının şu anki (yumuşatılmış) ağırlığı, 0..1.</summary>
+        public float AimWeight => aimWeight;
+
+        /// <summary>Nişan durumunu ayarla; katman ağırlığı <c>LateUpdate</c>'te yumuşakça hedefe gider.</summary>
+        public void SetAiming(bool aiming) => Aiming = aiming;
 
         void Awake()
         {
@@ -67,6 +88,10 @@ namespace WaterWar.Gameplay.Player
             if (!animatorUsable)
                 Debug.LogWarning($"PlayerAnimationDriver: Animator veya controller eksik/kapalı, animasyon çalışmayacak ({name}).", this);
 
+            aimLayerIndex = animatorUsable ? animator.GetLayerIndex(AimLayerName) : -1;
+            Aiming = false;
+            aimWeight = 0f;
+            ApplyAimWeight();
             ResetTracking();
         }
 
@@ -86,6 +111,8 @@ namespace WaterWar.Gameplay.Player
             Vector3 position = transform.position;
             float deltaTime = Time.deltaTime;
 
+            UpdateAim(deltaTime);
+
             if (!hasLastPosition)
             {
                 lastPosition = position;
@@ -104,6 +131,25 @@ namespace WaterWar.Gameplay.Player
 
             Speed = PlayerAnimationMath.Smooth(Speed, measured, deltaTime, smoothingTime);
             Apply();
+        }
+
+        void UpdateAim(float deltaTime)
+        {
+            if (aimLayerIndex < 0)
+                return;
+
+            float next = PlayerAnimationMath.AimWeightStep(aimWeight, Aiming, deltaTime, aimBlendTime);
+            if (Mathf.Approximately(next, aimWeight))
+                return;
+
+            aimWeight = next;
+            ApplyAimWeight();
+        }
+
+        void ApplyAimWeight()
+        {
+            if (aimLayerIndex >= 0)
+                animator.SetLayerWeight(aimLayerIndex, aimWeight);
         }
 
         void Apply()

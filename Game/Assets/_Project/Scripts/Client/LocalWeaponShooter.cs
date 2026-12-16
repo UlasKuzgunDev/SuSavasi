@@ -70,6 +70,8 @@ namespace WaterWar.Client
         void Awake()
         {
             motor = GetComponent<LocalPlayerMotor>();
+            if (pistolVisual == null)
+                pistolVisual = GetComponentInChildren<PistolVisual>(true);
             settings = WeaponSettings.Sanitize(weaponConfig != null ? weaponConfig.Settings : WeaponSettings.Default);
             geometry = geometryConfig != null ? geometryConfig.Settings : CameraGeometrySettings.Default;
             if (weaponConfig == null)

@@ -1262,91 +1262,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1747894889
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1897117149}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0.35
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 1.347
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0.268
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
-      propertyPath: m_Name
-      value: WaterPistolVisual
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1747894892}
-  m_SourcePrefab: {fileID: 100100000, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
---- !u!4 &1747894890 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
-  m_PrefabInstance: {fileID: 1747894889}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &1747894891 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: e0fd940e2e5cfb949a7a401896d49abf, type: 3}
-  m_PrefabInstance: {fileID: 1747894889}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &1747894892
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1747894891}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 221f03e17af08c6419f373429f500e7a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: WaterWar.Client::WaterWar.Client.PistolVisual
-  animator: {fileID: 1897117151}
-  muzzle: {fileID: 0}
-  gripOffset: {x: 0, y: 0, z: 0}
 --- !u!1001 &1897117147
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1401,10 +1316,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects:
-    - targetCorrespondingSourceObject: {fileID: 7821093824301187805, guid: 2136f5ebd558fa940a5633103c411788, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1747894890}
+    m_AddedGameObjects: []
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 3560126113591513233, guid: 2136f5ebd558fa940a5633103c411788, type: 3}
       insertIndex: -1
@@ -1415,11 +1327,17 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 3560126113591513233, guid: 2136f5ebd558fa940a5633103c411788, type: 3}
   m_PrefabInstance: {fileID: 1897117147}
   m_PrefabAsset: {fileID: 0}
---- !u!4 &1897117149 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 7821093824301187805, guid: 2136f5ebd558fa940a5633103c411788, type: 3}
+--- !u!114 &1897117149 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6267515183175573665, guid: 2136f5ebd558fa940a5633103c411788, type: 3}
   m_PrefabInstance: {fileID: 1897117147}
   m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 221f03e17af08c6419f373429f500e7a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: WaterWar.Client::WaterWar.Client.PistolVisual
 --- !u!114 &1897117150
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1442,13 +1360,8 @@ MonoBehaviour:
   muzzleFxPrefab: {fileID: 4105540849476290446, guid: dde6bb866f623d540a455937683c67da, type: 3}
   projectileFxPrefab: {fileID: 1791247705610996152, guid: 8ab937af1d0dda341aa51564257f91ef, type: 3}
   splashFxPrefab: {fileID: 8997933871270609283, guid: 5ccecd06ec7ae3248bfcff6f8ad8709a, type: 3}
-  pistolVisual: {fileID: 1747894892}
+  pistolVisual: {fileID: 1897117149}
   temporaryRefillPerTick: 40
---- !u!95 &1897117151 stripped
-Animator:
-  m_CorrespondingSourceObject: {fileID: 5341856467497535761, guid: 2136f5ebd558fa940a5633103c411788, type: 3}
-  m_PrefabInstance: {fileID: 1897117147}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &2045773710
 GameObject:
   m_ObjectHideFlags: 0

@@ -18,8 +18,8 @@ namespace WaterWar.Tests.EditMode
             Assert.AreEqual(36, d.LifetimeTicks);
             Assert.AreEqual(2.5f, d.HipSpreadDegrees);
             Assert.AreEqual(0f, d.AimSpreadDegrees);
-            Assert.AreEqual(new Vector3(0.5f, 0.8f, 0.3f), d.MuzzleOffset);
-            Assert.AreEqual(d.MuzzleOffset, d.AimMuzzleOffset);
+            Assert.AreEqual(new Vector3(0.18f, 0.97f, 0.56f), d.MuzzleOffset);
+            Assert.AreEqual(new Vector3(0.14f, 1.11f, 0.64f), d.AimMuzzleOffset);
         }
 
         [Test]
