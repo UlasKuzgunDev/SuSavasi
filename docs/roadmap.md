@@ -78,3 +78,4 @@ M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 
 ### M3 — Alpha / M4 — Beta / M5 — Yayın
 [Vertical slice sonrası detaylandırılacak]
+- [ ] M5: Steam'de yayından önce GitHub reposunu private yap (karar #20; ElevenLabs ses lisansı).

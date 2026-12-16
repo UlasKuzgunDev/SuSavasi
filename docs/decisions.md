@@ -14,6 +14,28 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 
 ---
 
+### #20 — Yapay zekayla üretilen sesler public repoda tutulur, yayından önce repo private yapılır
+- Tarih: 2026-12-16
+- Durum: Kabul edildi
+- Bağlam: A4 sesleri ElevenLabs Sound Effects ile, ücretli planla üretildi. Ücretli planda ticari kullanım serbest (Terms of Service §1(c)); ElevenCreative Terms Exhibit 4 §2 (09.10.2026) oyun içinde kullanıma izin veriyor ama çıktıyı tek başına satmayı, ses kütüphanesine koymayı ve "isolated audio files or samples" olarak erişime açmayı yasaklıyor. Repo public olduğu için ham ses dosyaları herkes tarafından indirilebilir; bunun bu maddeye girip girmediği sözleşmede açık değil. Enes riski kabul etmeyi önerdi, Ulaş (repo sahibi) onayladı.
+- Karar:
+  - ElevenLabs sesleri public repoda Git LFS ile tutulur; lisans tablosunda "Repoda dağıtım: belirsiz" olarak işaretlenir.
+  - Oyun Steam'de yayınlanmadan önce repo private yapılır (roadmap → M5).
+- Alternatifler: Repoyu şimdi private yapmak (GitHub Actions ücretsiz dakikaları ayda 2000'le sınırlanır, Unity CI uzun sürer; #19 public repoya dayanıyor, reddedildi); sesleri ayrı private repoda alt modül olarak tutmak (kurulum ve iş akışı yükü, prototip için fazla, reddedildi); ElevenLabs'e yazılı sormak (cevap beklenmeden ilerlenmek istendi; hâlâ yapılabilir).
+- Sonuçları: Repo public kaldığı sürece sesler indirilebilir; ElevenLabs itiraz ederse dosyaların kaldırılması istenebilir ve Git geçmişinden silmek zordur. Private yapmak sadece o andan sonrasını kapatır: o zamana kadar yapılan klon ve fork'lar (fork'lar public kalır) dosyaları içermeye devam eder. Yeni yapay zeka asset'i eklerken aynı soru tekrar sorulur; aracın şartları lisans tablosuna yazılır.
+
+### #19 — PlayMode testleri CI'a iki aşamada eklenir
+- Tarih: 2026-12-16
+- Durum: Kabul edildi
+- Bağlam: Netcode için PlayMode testleri yazılıyor (feature/net-playmode-tests). Şu an CI'da sadece EditMode koşuyor ve `main`'in tek zorunlu kontrolü `EditMode Tests`. Repo public olduğu için Actions dakikaları ücretsiz; LFS CI'da cache'leniyor.
+- Karar:
+  - PlayMode testleri CI'a eklenir. CI değişikliği, PlayMode testleri yerelde üst üste kararlı geçtikten sonra ayrı bir PR'da yapılır.
+  - **Deneme (1 hafta):** PlayMode ayrı bir job olarak koşar (`PlayMode Tests`), zorunlu kontrol değildir. `EditMode Tests` değişmez.
+  - **Kalıcı:** Bir hafta boyunca PlayMode testlerinde aralıklı (flaky) bir kalma olmazsa EditMode ve PlayMode tek Unity çalıştırmasında koşar (`testMode: all`) ve zorunlu kontrol olur. Job adı değişirse ruleset'teki zorunlu kontrol adı aynı anda güncellenir.
+  - LFS CI'da indirilmeye devam eder, cache'lenir.
+- Alternatifler: Baştan `testMode: all` ile tek çalıştırma (deneme süresinde aralıklı bir PlayMode hatası zorunlu kontrolü kırar ve merge'leri durdurur, reddedildi); tek çalıştırma + `continue-on-error` (EditMode hatalarını da gizler, reddedildi); CI'da LFS'i kapatmak (PlayMode sahneleri LFS asset'lerine bağlı olabilir, yanlış sonuç riski; zaten cache'li olduğu için kazancı az, reddedildi).
+- Sonuçları: CI iki PR'da değişir. Deneme haftasında Unity iki kez açıldığı için PR başına CI süresi geçici olarak daha uzun olur. Zorunlu kontrol adının değişmesi ruleset güncellemesi gerektirir; bunu repo yöneticisi (Ulaş) yapar.
+
 ### #18 — Atış aralığı geri sayımla tutulur, saçılma tohumu tick kullanmaz (#17'nin iki maddesini değiştirir)
 - Tarih: 2026-12-16
 - Durum: Kabul edildi
