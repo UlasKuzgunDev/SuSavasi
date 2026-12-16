@@ -100,6 +100,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1900063022756025705}
   - component: {fileID: 2298235875740638741}
+  - component: {fileID: 4614633103188749740}
   - component: {fileID: 6821103808311519847}
   m_Layer: 0
   m_Name: NetPlayer
@@ -181,6 +182,31 @@ MonoBehaviour:
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
   _initializedTimestamp: 0
+--- !u!143 &4614633103188749740
+CharacterController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5835439270533174495}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Height: 2
+  m_Radius: 0.5
+  m_SlopeLimit: 45
+  m_StepOffset: 0.3
+  m_SkinWidth: 0.08
+  m_MinMoveDistance: 0.001
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &6821103808311519847
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -197,5 +223,5 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 2298235875740638741}
   _networkObjectCache: {fileID: 0}
   _tickCallbacks: 6
-  _moveSpeed: 5
+  _movementConfig: {fileID: 0}
   _tintRenderer: {fileID: 3441533850888513733}

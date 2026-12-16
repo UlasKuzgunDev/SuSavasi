@@ -58,6 +58,11 @@ namespace WaterWar.Networking.Editor
                 UnityEngine.Object.DestroyImmediate(graphics.GetComponent<Collider>());
                 graphics.transform.SetParent(root.transform, false);
 
+                CharacterController controller = root.AddComponent<CharacterController>();
+                controller.height = 2f;
+                controller.radius = 0.5f;
+                controller.center = Vector3.zero;
+
                 NetPlayerMotor motor = root.AddComponent<NetPlayerMotor>();
                 SerializedObject motorSo = new(motor);
                 motorSo.FindProperty("_tintRenderer").objectReferenceValue = graphics.GetComponent<Renderer>();
@@ -121,8 +126,8 @@ namespace WaterWar.Networking.Editor
             serverSo.FindProperty("_startOnHeadless").boolValue = false;
             serverSo.ApplyModifiedPropertiesWithoutUndo();
 
-            Transform spawnA = CreateSpawn("SpawnA", new Vector3(-4f, 1f, 0f));
-            Transform spawnB = CreateSpawn("SpawnB", new Vector3(4f, 1f, 0f));
+            Transform spawnA = CreateSpawn("SpawnA", new Vector3(-4f, 1.1f, 0f));
+            Transform spawnB = CreateSpawn("SpawnB", new Vector3(4f, 1.1f, 0f));
             PlayerSpawner spawner = managerGo.AddComponent<PlayerSpawner>();
             spawner.SetPlayerPrefab(playerPrefab);
             spawner.Spawns = new[] { spawnA, spawnB };
@@ -135,6 +140,10 @@ namespace WaterWar.Networking.Editor
             GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "Ground";
             ground.transform.localScale = new Vector3(3f, 1f, 3f);
+            if (ground.GetComponent<Collider>() == null)
+                ground.AddComponent<MeshCollider>();
+
+            CreateBoundaryWalls(ground.transform);
 
             GameObject camGo = new("Main Camera") { tag = "MainCamera" };
             camGo.AddComponent<Camera>();
@@ -146,6 +155,29 @@ namespace WaterWar.Networking.Editor
             lightGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
+        }
+
+        /// <summary>
+        /// Surround the ground with invisible walls so players cannot walk off the edge and fall forever.
+        /// </summary>
+        private static void CreateBoundaryWalls(Transform ground)
+        {
+            const float half = 15f;
+            const float thickness = 1f;
+            const float height = 10f;
+            Vector3[] centers =
+            {
+                new(half + thickness / 2f, height / 2f, 0f), new(-half - thickness / 2f, height / 2f, 0f),
+                new(0f, height / 2f, half + thickness / 2f), new(0f, height / 2f, -half - thickness / 2f),
+            };
+            for (int i = 0; i < centers.Length; i++)
+            {
+                GameObject wall = new($"BoundaryWall{i}");
+                wall.transform.position = centers[i];
+                BoxCollider box = wall.AddComponent<BoxCollider>();
+                bool alongX = i < 2;
+                box.size = alongX ? new Vector3(thickness, height, 2f * half + 2f * thickness) : new Vector3(2f * half + 2f * thickness, height, thickness);
+            }
         }
 
         private static Transform CreateSpawn(string name, Vector3 position)
