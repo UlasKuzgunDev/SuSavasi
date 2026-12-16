@@ -80,12 +80,14 @@ Kullanım (`WaterWar.Client.Hud.PlayerHud`):
 | `SetSick(bool)` | Hastalık başlayınca / geçince; ıslaklık barının rengi değişir |
 | `SetWater(int current, int max)` | Hazne değişince (su tam sayı, karar #18) |
 | `ShowRespawnCountdown(float saniye)` / `ShowCannotRespawn()` / `HideRespawn()` | Ölünce, beklerken, doğunca; taş kırıksa "Yeniden doğamazsın" |
+| `ShowStoneBroken(string takımAdı, Color takımRengi)` | Bir takımın taşı kırılınca (her client'ta); ekranın ortasının biraz üstünde "<Takım> takımının taşı yok edildi" yazar |
 
 Kurallar:
 - HUD sadece client'tadır (`WaterWar.Client`, karar #16): her client'ta yerel oyuncu için bir kez oluşturulur, ağ prefab'ının (NetworkObject) içine konmaz. Yerel oyuncu `LocalPlayer` üzerinden bulunur; `FindWithTag` kullanılmaz.
 - HUD değer göstermekten başka bir şey yapmaz; değerlere sunucu karar verir. Prefab boş başlar (barlar 0, yazılar "0 / 0"); oyuncu doğunca bütün değerler bir kez gönderilir, sonra değiştikçe.
 - Hatalı değerler (NaN, negatif, sonsuz, max ≤ 0) hata vermez, güvenli değere kırpılır.
 - Renkler ve boyutlar başlangıç değeridir; prefab'da Inspector'dan ayarlanır.
+- Taş uyarısı: takım adı ve rengi çağıran koddan gelir. Yazı kalıbı `PlayerHud` Inspector'ında `Alert Format` alanındadır (varsayılan `{0} takımının taşı yok edildi`, `{0}` takım rengiyle yazılır). Uyarılar ekranın tam ortasının 120 px üstünde, 60 punto büyük yazıyla çıkar; en fazla 5 uyarı yukarı doğru dizilir (yeni olan en altta, nişangâha en yakın), her biri 4 sn görünür, son 0,5 sn solar; takım adı 24 karaktere kırpılır, `<` `>` temizlenir. Deneme sahnesinde 1: tek uyarı, 2: beş uyarı birden. Var olan HUD prefab'ına `Tools/Art/Create HUD` yalnız eksik uyarı alanını ekler; yerleşimi değiştirince `Tools/Art/Rebuild HUD Stone Alerts` yalnız `StoneAlerts` alt ağacını yeniler.
 
 ## Ses efektleri (A4)
 Ses dosyaları `Audio/SFX/` altındadır ve adın başı hangi sese bağlanacağını belirler: `SFX_Shot_`, `SFX_WetHit_`, `SFX_StoneBreak_` (ör. `SFX_Shot_01.wav`, `SFX_Shot_02.wav`). Unity'nin okuduğu formatlar `.wav`, `.mp3`, `.ogg`, `.aif`; `.m4a` okunmaz, önce dönüştürülür. Kısa seslerde `.wav` tercih edilir (`.mp3` başa kısa bir boşluk ekler). Dosya eklendikten sonra `Tools/Art/Create SFX` çalıştırılır; menü klipleri prefab'lara bağlar, eksik bileşeni ekler, elle değiştirilmiş AudioSource ayarlarını ezmez. Klasörde bir sesin dosyası yoksa var olan bağlantıyı silmez, uyarı verir. Import ayarları (`AudioImportPostprocessor`) dosya ilk girdiğinde bir kez uygulanır: SFX mono, Decompress On Load, Vorbis; `Audio/Music/` Streaming.

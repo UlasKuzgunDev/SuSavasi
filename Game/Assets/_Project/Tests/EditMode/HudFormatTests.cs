@@ -204,6 +204,31 @@ namespace WaterWar.Tests.EditMode
         }
 
         [Test]
+        public void ShowStoneBroken_FillsLinesNewestFirstAndShowsRoot()
+        {
+            var alertRoot = new GameObject("AlertRoot");
+            alertRoot.transform.SetParent(root.transform, false);
+            alertRoot.SetActive(false);
+            var lines = new[] { NewChild<Text>("L0"), NewChild<Text>("L1"), NewChild<Text>("L2") };
+            var so = new SerializedObject(hud);
+            so.FindProperty("alertRoot").objectReferenceValue = alertRoot;
+            var array = so.FindProperty("alertLines");
+            array.arraySize = lines.Length;
+            for (int i = 0; i < lines.Length; i++)
+                array.GetArrayElementAtIndex(i).objectReferenceValue = lines[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            hud.ShowStoneBroken("Pembe", Color.red);
+            hud.ShowStoneBroken("Mavi", Color.blue);
+
+            Assert.IsTrue(alertRoot.activeSelf);
+            StringAssert.Contains("Mavi", lines[0].text);
+            StringAssert.Contains("Pembe", lines[1].text);
+            Assert.IsTrue(lines[1].gameObject.activeSelf);
+            Assert.IsFalse(lines[2].gameObject.activeSelf);
+        }
+
+        [Test]
         public void MissingReferences_DoNotThrow()
         {
             var empty = new GameObject("Empty").AddComponent<PlayerHud>();
@@ -219,6 +244,7 @@ namespace WaterWar.Tests.EditMode
                     empty.ShowRespawnCountdown(3f);
                     empty.ShowCannotRespawn();
                     empty.HideRespawn();
+                    empty.ShowStoneBroken("A", Color.white);
                 });
             }
             finally

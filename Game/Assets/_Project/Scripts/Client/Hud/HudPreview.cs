@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace WaterWar.Client.Hud
 {
@@ -41,6 +42,13 @@ namespace WaterWar.Client.Hud
         [SerializeField] bool animate = true;
         [SerializeField] float animationSpeed = 0.15f;
 
+        static readonly string[] SampleNames = { "Pembe", "Yeşil", "Sarı", "Mavi", "Turuncu" };
+        static readonly Color[] SampleColors =
+        {
+            new Color(1f, 0.4f, 0.7f), new Color(0.3f, 0.85f, 0.3f), new Color(1f, 0.9f, 0.2f),
+            new Color(0.3f, 0.55f, 1f), new Color(1f, 0.6f, 0.15f)
+        };
+
         float countdown;
         RespawnMode lastMode;
 
@@ -61,6 +69,16 @@ namespace WaterWar.Client.Hud
             {
                 lastMode = respawnMode;
                 countdown = countdownStart;
+            }
+
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.digit1Key.wasPressedThisFrame)
+                    FireAlert(Random.Range(0, SampleNames.Length));
+                if (kb.digit2Key.wasPressedThisFrame)
+                    for (int i = 0; i < SampleNames.Length; i++)
+                        FireAlert(i);
             }
 
             hud.SetHealth(health, maxHealth);
@@ -84,6 +102,18 @@ namespace WaterWar.Client.Hud
                     hud.HideRespawn();
                     break;
             }
+        }
+
+        void FireAlert(int index)
+        {
+            hud.ShowStoneBroken(SampleNames[index], SampleColors[index]);
+        }
+
+        void OnGUI()
+        {
+            GUI.Box(new Rect(10, 10, 330, 70), "HUD test");
+            GUI.Label(new Rect(20, 34, 310, 22), "1: stone alert (random team)");
+            GUI.Label(new Rect(20, 54, 310, 22), "2: five alerts at once");
         }
     }
 }
