@@ -14,6 +14,18 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 
 ---
 
+### #15 — Girdi okuyucu Gameplay'de bir kez yazılır, ne zaman okunacağına netcode karar verir
+- Tarih: 2026-12-16
+- Durum: Kabul edildi
+- Bağlam: #14 ile hareket hesabı (`PlayerMovement.Step`) tek yerde yazıldı. Klavye/fareden `MovementInput` üreten koda hem G1'in yerel deneme karakteri hem N1'in ağ kodu ihtiyaç duyuyor; ikisi ayrı yazılırsa tuş atamaları ve zıplama davranışı ayrışır. Tuş atamaları ve kamera Süleyman'ın alanında. Süleyman ve Ulaş birlikte karar verdi.
+- Karar: `PlayerInputReader` (MonoBehaviour) `WaterWar.Gameplay` içinde bir kez yazılır (Süleyman, G1). Tek görevi `MovementInput Sample()` metodudur:
+  - Basılı tuşları (hareket, koşma, nişan), son `Sample()` çağrısından beri olan tek seferlik basışları (zıplama) ve kameranın yatay açısını (yaw) döndürür.
+  - Tek seferlik basışlar `Update`'te yakalanır, bir sonraki `Sample()`'da verilir ve sıfırlanır; tick'ler arasında (33 ms) kısa basışlar kaybolmaz. `Jump`'ın anlamı "son Sample'dan beri basıldı" olur.
+  - Yaw kameradan okunur; kamera değişse de (Cinemachine) okuyucu değişmez.
+  - Okuyucu karakteri hareket ettirmez, `Step`'i çağırmaz ve ağdan bağımsızdır. `Sample()`'ı ne zaman çağıracağına (her tick bir kez) ve `IsOwner` kontrolüne ağ kodu karar verir. Yerel deneme sahnesinde bu rolü yerel hareket bileşeni üstlenir.
+- Alternatifler: Ağ kodunun kendi girdi okuyucusu (N1'deki geçici WASD kodu; tuş atamaları ve zıplama davranışı iki yerde ayrışır, reddedildi); okuyucunun karakteri kendisi hareket ettirmesi (ağ kodu da hareket ettireceği için karakter iki kez hareket eder, prediction bozulur, reddedildi); girdiyi her `Update`'te okuyup tick'e taşımamak (33 ms'den kısa basışlar kaçar, reddedildi).
+- Sonuçları: N1, okuyucunun imzasına bağlıdır; imza hazır olunca Ulaş'a gösterilir, sonradan değişecekse ikisi birlikte karar verir. N1'deki geçici `NetPlayerMotor.BuildInput` bu okuyucuyla değiştirilir.
+
 ### #14 — Hareket hesabı Gameplay'de bir kez yazılır, netcode onu çağırır
 - Tarih: 2026-12-16
 - Durum: Kabul edildi

@@ -15,3 +15,4 @@ Steam'deki Blender kendiliğinden güncellenir. Her scriptin ilk satırlarında 
 
 ## İçerik
 - `Weapons/WaterPistol/`: oyuncak su tabancası (Tank, Body, Grip, Cap, Muzzle)
+- `Characters/Player/`: oyuncu karakteri, tek mesh (`Player`), 5 materyal slotu; takım rengi `M_TeamColor` slotundan verilir

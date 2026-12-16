@@ -17,6 +17,9 @@ Su tabancası, su balonu gibi su tabanlı silahlarla insanların hayatta kalmaya
 
 ## Hareket ve kamera
 - **Hareketler:** Yürüme, koşma (Shift basılı tutulunca) ve zıplama.
+- **Zıplama:** Her zıplama için tuşa yeniden basılır; basılı tutmak tekrar zıplatmaz. Sadece yerdeyken zıplanır.
+- **Koşma yönü:** Koşma her yöne (yan ve geri de) geçerlidir. Playtest'e göre değişebilir.
+- **Havada kontrol:** Havada yön değiştirme şimdilik tam serbesttir (ayar dosyasında 0–1 arası bir oran). Playtest'e göre azaltılabilir.
 - **His:** Hız anında tam değerine çıkar, ivme yoktur. İvme yine de ayar dosyasında bir değer olarak durur; playtest'e göre yumuşatılabilir.
 - **Karakterin yönü:** Karakter her zaman kameranın baktığı yöne döner; yan ve geri yürürken de nişan yönüne bakar.
 - **Kamera:** Omuz üstü üçüncü şahıs (Cinemachine).
