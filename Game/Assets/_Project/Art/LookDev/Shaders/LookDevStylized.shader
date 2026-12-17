@@ -22,8 +22,14 @@ Shader "WaterWar/LookDevStylized"
         _SmoothnessMap("Smoothness Map (R)", 2D) = "white" {}
         [Toggle(_SMOOTHNESSMAP)] _UseSmoothnessMap("Use Smoothness Map", Float) = 0
         [Toggle] _MapIsRoughness("Map Is Roughness", Float) = 0
+        [Toggle] _SmoothnessFromAlpha("Smoothness In Map Alpha (Unity metallic-smoothness packing)", Float) = 0
         _Smoothness("Smoothness", Range(0, 1)) = 0.3
         _SpecIntensity("Specular Intensity", Range(0, 2)) = 0.5
+
+        [Header(Team Mask)]
+        [Toggle(_TEAMMASK)] _UseTeamMask("Tint Team Mask Area (mask R channel)", Float) = 0
+        _TeamMaskMap("Team Mask Map (R)", 2D) = "black" {}
+        _TeamColor("Team Color", Color) = (1, 1, 1, 1)
 
         [Header(Rim)]
         _RimColor("Rim Color", Color) = (1, 1, 1, 1)
@@ -46,8 +52,12 @@ Shader "WaterWar/LookDevStylized"
     SAMPLER(sampler_SmoothnessMap);
     TEXTURE2D(_EmissionMap);
     SAMPLER(sampler_EmissionMap);
+    TEXTURE2D(_TeamMaskMap);
+    SAMPLER(sampler_TeamMaskMap);
 
     CBUFFER_START(UnityPerMaterial)
+        half4 _TeamColor;
+        half _SmoothnessFromAlpha;
         float4 _BaseMap_ST;
         half4 _BaseColor;
         float _WorldUVScale;
@@ -92,6 +102,7 @@ Shader "WaterWar/LookDevStylized"
 
             #pragma shader_feature_local_fragment _NORMALMAP
             #pragma shader_feature_local_fragment _SMOOTHNESSMAP
+            #pragma shader_feature_local_fragment _TEAMMASK
             #pragma shader_feature_local _WORLDUV
 
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -186,6 +197,11 @@ Shader "WaterWar/LookDevStylized"
                 half3 geometryNormalWS = normalize(input.normalWS);
                 half4 baseSample = SampleBase(input.uv, input.positionWS, geometryNormalWS) * _BaseColor;
                 half3 albedo = baseSample.rgb;
+            #if defined(_TEAMMASK)
+                // The mask marks the white (untinted) texels; multiplying keeps the painted shading.
+                half teamMask = SAMPLE_TEXTURE2D(_TeamMaskMap, sampler_TeamMaskMap, input.uv).r;
+                albedo = lerp(albedo, albedo * _TeamColor.rgb, teamMask);
+            #endif
 
                 half3 normalWS = geometryNormalWS;
             #if defined(_NORMALMAP) && !defined(_WORLDUV)
@@ -198,7 +214,8 @@ Shader "WaterWar/LookDevStylized"
 
                 half smoothness = _Smoothness;
             #if defined(_SMOOTHNESSMAP)
-                half mapValue = SAMPLE_TEXTURE2D(_SmoothnessMap, sampler_SmoothnessMap, input.uv).r;
+                half4 mapSample = SAMPLE_TEXTURE2D(_SmoothnessMap, sampler_SmoothnessMap, input.uv);
+                half mapValue = lerp(mapSample.r, mapSample.a, _SmoothnessFromAlpha);
                 smoothness = lerp(mapValue, 1.0h - mapValue, _MapIsRoughness) * _Smoothness;
             #endif
 

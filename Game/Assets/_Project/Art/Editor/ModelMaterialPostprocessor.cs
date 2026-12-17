@@ -8,7 +8,7 @@ namespace WaterWar.Art.Editor
     // Do not write to the .meta file, so re-imports cannot loop.
     public class ModelMaterialPostprocessor : AssetPostprocessor
     {
-        const uint Version = 2;
+        const uint Version = 3;
         static readonly HashSet<string> warnedSlots = new HashSet<string>();
 
         public override uint GetVersion() => Version;
@@ -24,8 +24,8 @@ namespace WaterWar.Art.Editor
                 return null;
             if (!assetPath.StartsWith(ArtPaths.ArtRoot + "/") || assetPath.StartsWith(ArtPaths.MaterialsFolder + "/"))
                 return null;
-            if (assetPath.StartsWith(ArtPaths.LookDevRoot + "/WaterPistolHQ/"))
-                return null;  // HQ experiment maps its own M_HQ_* materials (LookDevPistolHQCreator).
+            if (assetPath.StartsWith(ArtPaths.LookDevRoot + "/WaterPistolHQ/") || assetPath.StartsWith(ArtPaths.LookDevRoot + "/CharacterHQ/"))
+                return null;  // HQ experiments map their own M_HQ* materials (LookDevPistolHQCreator, LookDevCharacterHQCreator).
 
             string path = ArtPaths.MaterialPath(material.name);
             // Reimport this model when the .mat is created or changed later.

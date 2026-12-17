@@ -165,6 +165,26 @@ Kurallar:
 - 30. dakikada bütün taşlar aynı anda kırılır (GDD); aynı anda en fazla 2 taş sesi çalar. O ana özel bir ses gerekip gerekmediğine playtest'te karar verilir.
 - AudioMixer henüz yok; ayarlar menüsünde ses düzeyi gerektiğinde eklenir.
 
+
+## Look-dev deneyi: HQ karakter
+Deney, oyunun asset'i değil. Kaynak: GPT Astra `SplashKid.glb` (`ArtSource/LookDev/CharacterHQ/`). Model `Art/LookDev/CharacterHQ/SplashKid.fbx`, dokular `Textures/`, materyaller ve prefab aynı klasörde. Mevcut karakterin (`Art/Characters/Player`) yerine geçmedi.
+
+- **Model:** 1,8 m, A-pose (kollar ~44°). Gövde (`Body`) 12.356 + sırt tankı (`Tank`) 6.528 = 18.884 tris; bütçe önerisi 15–30k içinde. Gövde tek parça (kafa, saç, şapka, eller dahil), manifold, 0 kopuk parça. Tank ayrı mesh, iki materyal (`Outfit`, şeffaf `Aqua`).
+- **Rig (script):** `build_character_hq.py` mevcut oyuncuyla aynı 21 kemiği ve hiyerarşiyi üretir (`Hips` … `RightHand` + deformasyon yapmayan `WeaponSocket`). Eklem yerleri gövde mesh'inden ölçülür (omuz, bilek, kasık, ayakkabı üstü, boynun en dar yeri); dirsek ve diz eklemleri görünmediği için oranla konur. Gövde Blender "automatic weights" (ısı haritası) ile ağırlıklandı, en çok 4 kemik; `Tank` %100 `Chest`. Elde parmak kemiği yok: parmaklar `Hand` ile sert hareket eder. Çıktı yönü ve eksenler `build_player.py` ile aynı.
+- **Humanoid:** `CharacterImportPostprocessor` bu klasörü de Humanoid yapar. Unity 21 kemiğin hepsini kendiliğinden eşledi (avatar geçerli); mevcut `AC_Player` kontrolcüsü (Idle, Run, Aim) Humanoid retarget ile çalışıyor. Editör testlerinde pozu kilitlerken `Animator.cullingMode = AlwaysAnimate` gerekir, yoksa edit modunda animasyon uygulanmaz.
+- **Dokular (2048², tek atlas):** `HQChar_BaseColor` (alfa = su bölgesi), `HQChar_Normal`, `HQChar_TeamMask_Roughness_Metallic` (R takım maskesi, ikili: tişört ve şapkanın saf beyaz alanları; G pürüzlülük; B metalik), `HQChar_MetallicSmoothness` (Unity paketi: metalik R, pürüzsüzlük alfa).
+- **Takım rengi:** `WaterWar/LookDevStylized` shader'ına isteğe bağlı `_TEAMMASK` (`_TeamMaskMap` R, `_TeamColor`) ve `_SmoothnessFromAlpha` eklendi; mevcut materyaller değişmedi. `M_HQChar_Outfit_Pink/Green/Yellow` (renk `Art/Materials/Team`'den), `M_HQChar_Aqua` URP Lit şeffaf. Stylized shader'ın metalik desteği yok; metalik harita kullanılmaz.
+- **Menüler:** `Tools/Art/Create HQ Character (LookDev)` (doku ayarı, Humanoid kontrolü, materyaller, prefab), `Tools/Art/Place HQ Characters In Stylized Scene` (üç çocuk, Idle/Run/Aim kilitli poz, HQ tabanca; hortum yok), `Tools/Art/Capture HQ Character Shots`, `Tools/Art/Report HQ Character Avatar`. Testler: `CharacterHqModelTests`.
+- **Tabanca tutuşu:** `WeaponSocket` bu elin büyüklüğüne göre ayarlandı (bileğe göre 5,5 cm ileri, 2,5 cm yukarı; `build_player.py` 7 / 4 cm). HQ tabanca sahnede örnekte 1,3 kat büyütülür (`HeldPistolScale`); prefab'ın kendisi aynı.
+
+Oyuna almak için gerekenler / bilinen eksikler:
+- **Takım ve doku kararı:** model dokulu; mevcut kural düz renk ve `M_TeamColor` slotu.
+- **Hortum:** yeni gövde ve tank için yeniden tasarlanacak (tankın alt halkasından belden geçip tabanca kabzasının altına); eski çapalar (`Chest`/`Spine` yerel konumları) bu karakterde geçerli değil.
+- **Mermi çıkış noktası:** `MuzzleOffset` / `AimMuzzleOffset` bu karakter ve büyütülmüş tabanca için yeniden ölçülmeli.
+- **Parmaklar sert,** tutuş el açıkken taklit edilir; kabza avucun içinden geçer.
+- **LOD yok;** 18,9k tris, sunucu derlemesine girmemeli (zaten look-dev).
+- Boyun ile baş arası kemik aralığı mevcut rig'den kısa (0,13 m, eskide 0,20 m); Humanoid eşleşti ama kemik yüksekliği değiştirilirse ilk bu kontrol edilir.
+
 ## Look-dev (deneme)
 Deneysel, oyun kuralı değil: ekip stil kararını vermeden farklı görünüşleri yan yana denemek için. Her şey `Art/LookDev/`, `Art/Editor/LookDev*`, `Scripts/Client/LookDev/` ve `Scenes/ArtLookDev*` altındadır; paylaşılan URP ayarlarına, oyun sahnelerine ve oynanış koduna dokunmaz.
 
