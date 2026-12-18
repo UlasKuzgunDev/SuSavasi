@@ -31,8 +31,12 @@ namespace WaterWar.Art.Editor
 
         // Uniform scale applied to the HQ pistol instance held by the HQ characters (the prefab itself stays unscaled).
         public const float HeldPistolScale = 1.3f;
-        // Held pistol offset in WeaponSocket space (meters): the grip sits in the palm with the fingers wrapped (tuned from renders).
-        public static readonly Vector3 HeldPistolOffset = new Vector3(0f, 0.06f, 0.04f);
+        // Held pistol transform in WeaponSocket space (meters), derived by LookDevCharacterHQGripMeasure (sampled identical in Idle, Run and Aim):
+        // - pistol handle axis (prefab space, bottom to top, between the bottom cap and the body): (0, 0.941, 0.339), handle centre (0, -0.0625, -0.002);
+        // - fist: the Middle/Ring/Little curl-plane normal is (-0.200, 0.973, 0.118) in socket space, the finger loops centre on (-0.004, -0.029, 0.016);
+        // - rotation stays identity (barrel along the hand forward +Z; mapping the handle axis onto the curl-plane axis pitched the barrel up); position = handle centre onto loop centre (-0.004, 0.052, 0.019) shifted 0.4 cm toward -X (1.5 cm put the handle outside the fist in the Run up frame).
+        public static readonly Vector3 HeldPistolOffset = new Vector3(-0.008f, 0.052f, 0.019f);
+        public static readonly Quaternion HeldPistolRotation = Quaternion.identity;
 
         static readonly string[] Teams = { "Pink", "Green", "Yellow" };
         static readonly Color[] TeamFallbacks = { new Color(0.9f, 0.5f, 0.68f), new Color(0.3f, 0.65f, 0.4f), new Color(0.9f, 0.77f, 0.28f) };
@@ -132,9 +136,10 @@ namespace WaterWar.Art.Editor
                 {
                     // Already placed: only keep the controller current (AC_PlayerHQ adds the finger grip layer).
                     var existingSocket = FindChild(existing, WeaponSocketName);
-                    if (existingSocket != null && existingSocket.childCount > 0 && existingSocket.GetChild(0).localPosition != HeldPistolOffset)
+                    if (existingSocket != null && existingSocket.childCount > 0 && (existingSocket.GetChild(0).localPosition != HeldPistolOffset || existingSocket.GetChild(0).localRotation != HeldPistolRotation))
                     {
                         existingSocket.GetChild(0).localPosition = HeldPistolOffset;
+                        existingSocket.GetChild(0).localRotation = HeldPistolRotation;
                         changed = true;
                     }
                     var existingAnimator = existing.GetComponentInChildren<Animator>();
@@ -169,7 +174,7 @@ namespace WaterWar.Art.Editor
                 }
                 var held = (GameObject)PrefabUtility.InstantiatePrefab(pistol, socket);
                 held.transform.localPosition = HeldPistolOffset;
-                held.transform.localRotation = Quaternion.identity;
+                held.transform.localRotation = HeldPistolRotation;
                 held.transform.localScale = Vector3.one * HeldPistolScale;
                 LookDevPistolHQCreator.ApplyTeam(held, Teams[i]);
                 changed = true;

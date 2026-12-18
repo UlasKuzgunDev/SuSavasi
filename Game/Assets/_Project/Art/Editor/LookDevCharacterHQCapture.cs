@@ -84,6 +84,87 @@ namespace WaterWar.Art.Editor
             }
         }
 
+        // Sample the Green (Run) kid at four cycle phases (contact, down, passing, up) from the kid's left side (the Pink kid blocks the right) and in three-quarter view.
+        // Times are in 30 fps frames from the clip start; the animator is stepped by the time between phases.
+        public static void CaptureRun()
+        {
+            string folder = System.Environment.GetEnvironmentVariable(ShotDirVariable);
+            if (string.IsNullOrEmpty(folder))
+            {
+                Debug.LogError($"Capture: set the {ShotDirVariable} environment variable to an output folder.");
+                return;
+            }
+            Directory.CreateDirectory(folder);
+            EditorSceneManager.OpenScene(LookDevStylizedSceneCreator.ScenePath, OpenSceneMode.Single);
+            var preview = Object.FindAnyObjectByType<LookDevPreview>();
+            var camera = Camera.main;
+            var kid = GameObject.Find(LookDevCharacterHQCreator.ScenesRootName)?.transform.Find("SplashKid_Green");
+            if (preview == null || camera == null || kid == null)
+            {
+                Debug.LogError("Capture: scene needs LookDevPreview, a main camera and SplashKid_Green.");
+                return;
+            }
+            var so = new SerializedObject(preview);
+            var sun = (Light)so.FindProperty("sun").objectReferenceValue;
+            var volume = (Volume)so.FindProperty("volume").objectReferenceValue;
+            var mood = (LookDevMood)so.FindProperty("moods").GetArrayElementAtIndex(0).objectReferenceValue;
+            var sky = new Material(RenderSettings.skybox);
+            var texture = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+            try
+            {
+                mood.Apply(sun, volume, sky);
+                camera.targetTexture = texture;
+                foreach (Transform other in kid.parent)
+                {
+                    if (other != kid)
+                        other.gameObject.SetActive(false);  // the neighbours would block the side camera; the scene is reopened afterwards
+                }
+                var animator = kid.GetComponentInChildren<Animator>();
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                animator.Rebind();
+                kid.GetComponent<HosePosePreview>().Apply();
+                animator.Update(0f);
+                ApplyOffsetOverride();
+                string[] names = { "1_contact", "2_down", "3_passing", "4_up" };
+                float[] frames = { 0f, 2f, 4f, 5.5f };  // Blender keys 1, 3, 5, 6.5 minus the first frame
+                float previous = 0f;
+                Vector3 center = kid.position + Vector3.up * 0.95f;
+                for (int i = 0; i < names.Length; i++)
+                {
+                    animator.Update((frames[i] - previous) / 30f);
+                    previous = frames[i];
+                    Debug.Log($"RunFeet {names[i]} left={animator.GetBoneTransform(HumanBodyBones.LeftFoot).position.y - kid.position.y:F3} right={animator.GetBoneTransform(HumanBodyBones.RightFoot).position.y - kid.position.y:F3} hips={animator.GetBoneTransform(HumanBodyBones.Hips).position.y - kid.position.y:F3}");
+                    Debug.Log($"RunPose {names[i]} {Describe(animator, kid)}");
+                    if (i == 0 || i == 3)
+                        HandShot(camera, texture, folder, kid.parent, "Green", "run_" + names[i]);
+                    Shot(camera, texture, folder, $"run_{names[i]}_side", Around(kid, center, -90f, 3.4f, 0.15f), center, 40f);
+                    Shot(camera, texture, folder, $"run_{names[i]}_threequarter", Around(kid, center, 40f, 3.4f, 0.15f), center, 40f);
+                }
+                Debug.Log($"Capture run: done, {folder}");
+            }
+            finally
+            {
+                camera.targetTexture = null;
+                texture.Release();
+                Object.DestroyImmediate(texture);
+                Object.DestroyImmediate(sky);
+                EditorSceneManager.OpenScene(LookDevStylizedSceneCreator.ScenePath, OpenSceneMode.Single);
+            }
+        }
+
+        // Kid-space (right, up, forward) positions plus the torso lean from vertical (hips to head, forward-positive).
+        static string Describe(Animator animator, Transform kid)
+        {
+            string text = "";
+            foreach (var bone in new[] { HumanBodyBones.Hips, HumanBodyBones.Chest, HumanBodyBones.Head, HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot, HumanBodyBones.RightHand, HumanBodyBones.LeftHand })
+            {
+                var local = kid.InverseTransformPoint(animator.GetBoneTransform(bone).position);
+                text += $"{bone}=({local.x:F2},{local.y:F2},{local.z:F2}) ";
+            }
+            var spine = kid.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.Head).position) - kid.InverseTransformPoint(animator.GetBoneTransform(HumanBodyBones.Hips).position);
+            return text + $"lean={Mathf.Atan2(spine.z, spine.y) * Mathf.Rad2Deg:F1}deg";
+        }
+
         // Camera position orbiting the character: 0 = in front, 90 = on the character's right side.
         static Vector3 Around(Transform kid, Vector3 center, float yaw, float distance, float lift)
         {

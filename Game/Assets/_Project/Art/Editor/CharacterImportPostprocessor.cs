@@ -7,13 +7,15 @@ namespace WaterWar.Art.Editor
     // Change clip settings here, not in the Inspector: Inspector clip edits are overwritten on reimport.
     public class CharacterImportPostprocessor : AssetPostprocessor
     {
-        const uint Version = 4;
+        const uint Version = 5;
 
         public override uint GetVersion() => Version;
 
         // The look-dev HQ character shares the rig contract (same bone names), so it gets the same Humanoid setup.
+        // CharacterHQ/Animations holds armature-only clips set up by LookDevCharacterHQRunImporter, not character models.
         static bool IsCharacterModel(string path) =>
-            path.StartsWith(ArtPaths.CharactersFolder + "/") || path.StartsWith(ArtPaths.LookDevRoot + "/CharacterHQ/");
+            path.StartsWith(ArtPaths.CharactersFolder + "/")
+            || (path.StartsWith(ArtPaths.LookDevRoot + "/CharacterHQ/") && !path.StartsWith(ArtPaths.LookDevRoot + "/CharacterHQ/Animations/"));
 
         void OnPreprocessModel()
         {

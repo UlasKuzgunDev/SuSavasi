@@ -197,5 +197,66 @@ namespace WaterWar.Tests.EditMode
             Assert.IsTrue(names.Contains("RightHand.Little.3 Stretched"));
             Assert.IsTrue(names.Contains("LeftHand.Thumb.1 Stretched"));
         }
+
+        const string RunFbxPath = "Assets/_Project/Art/LookDev/CharacterHQ/Animations/HQ_Run.fbx";
+
+        static AnimationClip FindRunClip(AnimatorController controller)
+        {
+            foreach (var layer in controller.layers)
+            {
+                foreach (var child in layer.stateMachine.states)
+                {
+                    if (child.state.motion is BlendTree tree && tree.blendParameter == "RunBlend")
+                    {
+                        foreach (var entry in tree.children)
+                        {
+                            if (Mathf.Approximately(entry.threshold, 1f))
+                                return entry.motion as AnimationClip;
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        [Test]
+        public void HqRun_IsHumanoidAndLooping()
+        {
+            var importer = AssetImporter.GetAtPath(RunFbxPath) as ModelImporter;
+            if (importer == null)
+                Assert.Ignore("HQ_Run.fbx missing: run build_hq_run.py");
+            Assert.AreEqual(ModelImporterAnimationType.Human, importer.animationType);
+            Assert.AreEqual(1, importer.clipAnimations.Length);
+            var settings = importer.clipAnimations[0];
+            Assert.AreEqual("HQ_Run", settings.name);
+            Assert.IsTrue(settings.loopTime);
+            Assert.IsTrue(settings.loopPose);
+            AnimationClip clip = null;
+            foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(RunFbxPath))
+            {
+                if (asset is AnimationClip c && c.name == "HQ_Run")
+                    clip = c;
+            }
+            Assert.IsNotNull(clip, "no HQ_Run clip in the FBX");
+            Assert.IsTrue(clip.isHumanMotion);
+            Assert.AreEqual(14f / 30f, clip.length, 0.01f);
+        }
+
+        [Test]
+        public void ControllerHq_RunUsesHqRun_AndRealControllerKeepsItsRun()
+        {
+            var hq = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/_Project/Art/LookDev/CharacterHQ/Animations/AC_PlayerHQ.controller");
+            var real = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/_Project/Animations/Player/AC_Player.controller");
+            Assert.IsNotNull(hq);
+            Assert.IsNotNull(real);
+            var hqRun = FindRunClip(hq);
+            Assert.IsNotNull(hqRun, "AC_PlayerHQ has no Run entry");
+            Assert.AreEqual("HQ_Run", hqRun.name);
+            Assert.AreEqual(RunFbxPath, AssetDatabase.GetAssetPath(hqRun));
+            var realRun = FindRunClip(real);
+            Assert.IsNotNull(realRun, "AC_Player has no Run entry");
+            Assert.AreNotEqual("HQ_Run", realRun.name);
+            Assert.AreEqual("Assets/_Project/Art/Characters/Player/Player.fbx", AssetDatabase.GetAssetPath(realRun));
+        }
     }
 }
