@@ -65,6 +65,10 @@ namespace WaterWar.Art.Editor
 
                 HandShot(camera, texture, folder, rootGo.transform, "Pink", "idle");
                 HandShot(camera, texture, folder, rootGo.transform, "Yellow", "aim");
+                HandShot(camera, texture, folder, rootGo.transform, "Green", "run");
+                var shoulderKid = rootGo.transform.Find("SplashKid_Pink");
+                if (shoulderKid != null)
+                    Shot(camera, texture, folder, "shoulder_3m", shoulderKid.position - shoulderKid.forward * 2.6f + shoulderKid.right * 0.5f + Vector3.up * 1.7f, shoulderKid.position + shoulderKid.forward * 3f + Vector3.up * 1.2f, 45f);
 
                 Shot(camera, texture, folder, "wide_old_vs_new", new Vector3(-0.5f, 3.2f, -12.5f), new Vector3(4.8f, 1.0f, 0f), 55f);
                 Shot(camera, texture, folder, "wide_hq_row", new Vector3(9.7f, 2.2f, -8f), new Vector3(9.7f, 1.0f, 0f), 50f);
@@ -97,6 +101,32 @@ namespace WaterWar.Art.Editor
             Shot(camera, texture, folder, $"hand_{label}_side", target + kid.right * 0.7f + kid.forward * 0.1f + Vector3.up * 0.1f, target, 30f);
             Shot(camera, texture, folder, $"hand_{label}_threequarter", target + (kid.right * 0.5f + kid.forward * 0.5f) + Vector3.up * 0.15f, target, 30f);
             Shot(camera, texture, folder, $"hand_{label}_back", target + (kid.right * 0.45f - kid.forward * 0.5f) + Vector3.up * 0.2f, target, 30f);
+            Shot(camera, texture, folder, $"hand_{label}_below", target + kid.right * 0.3f + kid.forward * 0.35f - Vector3.up * 0.4f, target, 30f);
+        }
+
+        // LOOKDEV_PISTOL_OFFSET="forward,up,right" (meters, kid space): move the held pistols for grip tuning; logs the socket-local value.
+        static void ApplyOffsetOverride()
+        {
+            string raw = System.Environment.GetEnvironmentVariable("LOOKDEV_PISTOL_OFFSET");
+            if (string.IsNullOrEmpty(raw))
+                return;
+            var p = raw.Split(',');
+            var f = new float[3];
+            for (int i = 0; i < 3; i++)
+                f[i] = float.Parse(p[i], System.Globalization.CultureInfo.InvariantCulture);
+            foreach (var socket in Object.FindObjectsByType<Transform>())
+            {
+                if (socket.name != LookDevCharacterHQCreator.WeaponSocketName || socket.childCount == 0)
+                    continue;
+                var kidPreview = socket.GetComponentInParent<HosePosePreview>();
+                if (kidPreview == null)
+                    continue;
+                var kid = kidPreview.transform;
+                var world = kid.forward * f[0] + Vector3.up * f[1] + kid.right * f[2];
+                var local = socket.InverseTransformVector(world);
+                socket.GetChild(0).localPosition = local;
+                Debug.Log($"PistolOffset {kid.name} local={local.x:F4},{local.y:F4},{local.z:F4}");
+            }
         }
 
         // Evaluate the pose of every animator; HQ characters carry a HosePosePreview that picks Idle, Run or Aim.
@@ -111,6 +141,7 @@ namespace WaterWar.Art.Editor
                     pose.Apply();
                 animator.Update(0.25f);
             }
+            ApplyOffsetOverride();
         }
 
         static void Shot(Camera camera, RenderTexture texture, string folder, string name, Vector3 position, Vector3 target, float fov)

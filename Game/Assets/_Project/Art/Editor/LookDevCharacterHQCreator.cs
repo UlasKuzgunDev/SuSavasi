@@ -31,6 +31,8 @@ namespace WaterWar.Art.Editor
 
         // Uniform scale applied to the HQ pistol instance held by the HQ characters (the prefab itself stays unscaled).
         public const float HeldPistolScale = 1.3f;
+        // Held pistol offset in WeaponSocket space (meters): the grip sits in the palm with the fingers wrapped (tuned from renders).
+        public static readonly Vector3 HeldPistolOffset = new Vector3(0f, 0.06f, 0.04f);
 
         static readonly string[] Teams = { "Pink", "Green", "Yellow" };
         static readonly Color[] TeamFallbacks = { new Color(0.9f, 0.5f, 0.68f), new Color(0.3f, 0.65f, 0.4f), new Color(0.9f, 0.77f, 0.28f) };
@@ -98,7 +100,8 @@ namespace WaterWar.Art.Editor
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             var pistol = AssetDatabase.LoadAssetAtPath<GameObject>(LookDevPistolHQCreator.PrefabPath);
-            var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ControllerPath);
+            var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(LookDevCharacterHQGripCreator.ControllerPath)
+                ?? AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(ControllerPath);
             if (prefab == null || pistol == null || controller == null)
             {
                 Debug.LogError("Place HQ Characters: needs SplashKid.prefab (Tools/Art/Create HQ Character), the HQ pistol prefab (Tools/Art/Create HQ Pistol) and AC_PlayerArtTest.");
@@ -124,8 +127,24 @@ namespace WaterWar.Art.Editor
             for (int i = 0; i < Teams.Length; i++)
             {
                 string name = "SplashKid_" + Teams[i];
-                if (root.transform.Find(name) != null)
+                var existing = root.transform.Find(name);
+                if (existing != null)
+                {
+                    // Already placed: only keep the controller current (AC_PlayerHQ adds the finger grip layer).
+                    var existingSocket = FindChild(existing, WeaponSocketName);
+                    if (existingSocket != null && existingSocket.childCount > 0 && existingSocket.GetChild(0).localPosition != HeldPistolOffset)
+                    {
+                        existingSocket.GetChild(0).localPosition = HeldPistolOffset;
+                        changed = true;
+                    }
+                    var existingAnimator = existing.GetComponentInChildren<Animator>();
+                    if (existingAnimator != null && existingAnimator.runtimeAnimatorController != controller)
+                    {
+                        existingAnimator.runtimeAnimatorController = controller;
+                        changed = true;
+                    }
                     continue;
+                }
 
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
                 instance.name = name;
@@ -149,7 +168,7 @@ namespace WaterWar.Art.Editor
                     return;
                 }
                 var held = (GameObject)PrefabUtility.InstantiatePrefab(pistol, socket);
-                held.transform.localPosition = Vector3.zero;
+                held.transform.localPosition = HeldPistolOffset;
                 held.transform.localRotation = Quaternion.identity;
                 held.transform.localScale = Vector3.one * HeldPistolScale;
                 LookDevPistolHQCreator.ApplyTeam(held, Teams[i]);
@@ -314,14 +333,70 @@ namespace WaterWar.Art.Editor
         }
 
         // The postprocessor sets Humanoid on first import; repair a model that was imported before it existed.
-        static void EnsureHumanoid()
+        public static void EnsureHumanoid()
         {
             var importer = AssetImporter.GetAtPath(ModelPath) as ModelImporter;
-            if (importer == null || importer.animationType == ModelImporterAnimationType.Human
-                && importer.avatarSetup == ModelImporterAvatarSetup.CreateFromThisModel)
+            if (importer == null)
                 return;
-            importer.animationType = ModelImporterAnimationType.Human;
-            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            if (importer.animationType != ModelImporterAnimationType.Human
+                || importer.avatarSetup != ModelImporterAvatarSetup.CreateFromThisModel)
+            {
+                importer.animationType = ModelImporterAnimationType.Human;
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                importer.SaveAndReimport();
+            }
+            EnsureFingerMapping(importer);
+        }
+
+        // Unity's automatic mapping can skip the finger bones; map the 30 finger bones by name (e.g. "LeftThumbProximal").
+        public static void EnsureFingerMapping(ModelImporter importer)
+        {
+            var avatar = LoadAvatar();
+            var description = avatar != null ? avatar.humanDescription : importer.humanDescription;
+            var human = new List<HumanBone>(description.human);
+            var mapped = new HashSet<string>();
+            foreach (var bone in human)
+                mapped.Add(bone.humanName);
+
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+            var skeleton = new List<SkeletonBone>(description.skeleton);
+            var skeletonNames = new HashSet<string>();
+            foreach (var bone in skeleton)
+                skeletonNames.Add(bone.name);
+
+            bool added = false;
+            foreach (string humanName in HumanTrait.BoneName)
+            {
+                if (!humanName.Contains("Thumb") && !humanName.Contains("Index") && !humanName.Contains("Middle")
+                    && !humanName.Contains("Ring") && !humanName.Contains("Little"))
+                    continue;
+                if (mapped.Contains(humanName))
+                    continue;
+                string boneName = humanName.Replace(" ", "");  // "Left Thumb Proximal" -> "LeftThumbProximal".
+                var transform = model != null ? FindChild(model.transform, boneName) : null;
+                if (transform == null)
+                    continue;
+                // The automatic avatar skeleton omits unmapped bones; add the finger transforms by hand.
+                if (skeletonNames.Add(boneName))
+                {
+                    skeleton.Add(new SkeletonBone
+                    {
+                        name = boneName,
+                        position = transform.localPosition,
+                        rotation = transform.localRotation,
+                        scale = transform.localScale,
+                    });
+                }
+                var humanBone = new HumanBone { humanName = humanName, boneName = boneName };
+                humanBone.limit.useDefaultValues = true;
+                human.Add(humanBone);
+                added = true;
+            }
+            if (!added)
+                return;
+            description.human = human.ToArray();
+            description.skeleton = skeleton.ToArray();
+            importer.humanDescription = description;
             importer.SaveAndReimport();
         }
 

@@ -25,6 +25,7 @@ from mathutils import Matrix, Quaternion, Vector
 from mathutils.kdtree import KDTree
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, SCRIPT_DIR)  # Blender does not put the script folder on the import path.
 REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", "..", ".."))
 DEFAULT_SOURCE = os.path.join(SCRIPT_DIR, "SplashKid.glb")
 OUTPUT_DIR = os.path.join(REPO_ROOT, "Game", "Assets", "_Project", "Art", "LookDev", "CharacterHQ")
@@ -75,11 +76,16 @@ def parse_args():
     parser.add_argument("--source", default=DEFAULT_SOURCE, help="input GLB path")
     parser.add_argument("--fbx", default=DEFAULT_FBX, help="FBX output path")
     parser.add_argument("--tex-dir", default=DEFAULT_TEX_DIR, help="texture PNG output folder")
+    parser.add_argument("--finger-render-dir", default=None, help="write finger test renders here (outside the repo)")
     parser.add_argument("--render-dir", default=None, help="write preview PNGs here (outside the repo)")
     args = parser.parse_args(argv)
     args.source = os.path.abspath(args.source)
     args.fbx = os.path.abspath(args.fbx)
     args.tex_dir = os.path.abspath(args.tex_dir)
+    if args.finger_render_dir:
+        args.finger_render_dir = os.path.abspath(args.finger_render_dir)
+        if is_inside_repo(args.finger_render_dir):
+            parser.error("--finger-render-dir must be outside the repository")
     if args.render_dir:
         args.render_dir = os.path.abspath(args.render_dir)
         if is_inside_repo(args.render_dir):
@@ -180,6 +186,90 @@ def slab(vs, z, half=0.015):
     return vs[np.abs(vs[:, 2] - z) < half]
 
 
+FINGER_NAMES = ("Thumb", "Index", "Middle", "Ring", "Little")
+FINGER_SEGMENTS = ("Proximal", "Intermediate", "Distal")
+FINGER_RATIOS = {"Thumb": (0.40, 0.33, 0.27), "default": (0.45, 0.30, 0.25)}
+FINGER_BASE_S = 0.09       # Finger knuckles (MCP) sit this far past the wrist along the arm line.
+FINGER_START_S = 0.105     # Mesh beyond this distance is finger only (the palm ends before it).
+THUMB_BACK = 0.035         # The thumb joint (CMC) sits this far behind the visible thumb root, inside the palm.
+HAND_FRAME = {}            # Filled by measure_fingers: hand direction, palm normal and thumb side (left hand, model space).
+
+
+def finger_bone_names(side):
+    return [f"{side}{finger}{segment}" for finger in FINGER_NAMES for segment in FINGER_SEGMENTS]
+
+
+def kmeans(points, k, seed=3, trials=30):
+    rng = np.random.default_rng(seed)
+    best = None
+    for _ in range(trials):
+        centers = points[rng.choice(len(points), k, replace=False)]
+        for _ in range(60):
+            labels = np.argmin(((points[:, None] - centers[None]) ** 2).sum(2), 1)
+            centers = np.array([points[labels == i].mean(0) if (labels == i).any() else centers[i] for i in range(k)])
+        cost = ((points - centers[labels]) ** 2).sum()
+        if best is None or cost < best[0]:
+            best = (cost, centers.copy(), labels.copy())
+    return best[1], best[2]
+
+
+def finger_points(base, tip, ratios):
+    """Joint positions base, after proximal, after intermediate, tip along a straight line."""
+    base, tip = np.array(base), np.array(tip)
+    cuts = np.cumsum((0.0,) + tuple(ratios))
+    return [base + (tip - base) * c for c in cuts]
+
+
+def measure_fingers(vs, wrist, direction):
+    """Fingers of the left hand from the mesh: four finger clusters plus the thumb; right hand is the mirror image."""
+    wrist_np, d = np.array(wrist[:]), np.array(direction[:])
+    n1 = np.array([0.0, 1.0, 0.0])
+    n2 = np.cross(d, n1)
+    hand = vs[(vs[:, 0] > wrist_np[0] - 0.05) & (vs[:, 2] < 1.0)]
+    rel = hand - wrist_np
+    s, y, w = rel @ d, rel @ n1, rel @ n2
+    thumb_mask = (w < -0.055) & (s > -0.02) & (s < FINGER_START_S)
+    require(40 <= thumb_mask.sum() <= 140, f"thumb vertex count {thumb_mask.sum()} is not plausible")
+    finger_mask = (s > FINGER_START_S) & ~thumb_mask
+    centers, labels = kmeans(np.stack([y[finger_mask], w[finger_mask]], 1), 4)
+    order = np.argsort(centers[:, 1])  # By w: index (next to the thumb) to little.
+    finger_verts = hand[finger_mask]
+
+    lines = {}
+    for rank, cluster in enumerate(order):
+        pts = finger_verts[labels == cluster]
+        c = pts.mean(0)
+        axis = np.linalg.svd(pts - c)[2][0]
+        axis = axis if axis @ d > 0 else -axis
+        tip = c + axis * ((pts - c) @ axis).max()
+        t = (FINGER_BASE_S - (c - wrist_np) @ d) / (axis @ d)
+        lines[FINGER_NAMES[1 + rank]] = (c + axis * t, tip)
+    thumb_pts = hand[thumb_mask]
+    c = thumb_pts.mean(0)
+    axis = np.linalg.svd(thumb_pts - c)[2][0]
+    axis = axis if axis @ d > 0 else -axis
+    proj = (thumb_pts - c) @ axis
+    base_visible = c + axis * proj.min()
+    lines["Thumb"] = (base_visible - axis * THUMB_BACK, c + axis * proj.max())
+
+    joints = {}
+    for name, (base, tip) in lines.items():
+        length = np.linalg.norm(tip - base)
+        require(0.05 < length < 0.14, f"{name} length {length:.3f} m is not plausible")
+        ratios = FINGER_RATIOS.get(name, FINGER_RATIOS["default"])
+        pts = finger_points(base, tip, ratios)
+        for i, segment in enumerate(FINGER_SEGMENTS):
+            for side, sx in (("Left", 1), ("Right", -1)):
+                head, tail = pts[i], pts[i + 1]
+                joints[f"{side}{name}{segment}"] = ((sx * head[0], head[1], head[2]), (sx * tail[0], tail[1], tail[2]))
+    side_vec = (lines["Thumb"][0] - wrist_np) - d * ((lines["Thumb"][0] - wrist_np) @ d)
+    side_vec -= n1 * (side_vec @ n1)
+    HAND_FRAME.update({"direction": Vector(d), "palm_normal": Vector(n1), "thumb_side": Vector(side_vec / np.linalg.norm(side_vec))})
+    print("FINGER_LINES (left, base -> tip):", {k: (tuple(np.round(b, 3)), tuple(np.round(t, 3))) for k, (b, t) in lines.items()})
+    print("HAND_FRAME thumb_side:", tuple(round(c, 3) for c in HAND_FRAME["thumb_side"]), "palm_normal:", tuple(HAND_FRAME["palm_normal"]))
+    return joints
+
+
 def measure_joints(vs, height):
     """Return {name: (head, tail)} in model space; fail if a landmark is not where the A-pose layout says."""
     left = vs[vs[:, 0] > 0.04]
@@ -260,6 +350,7 @@ def measure_joints(vs, height):
             f"{side}Foot": ((sx * leg_x, 0, ankle_z), (sx * leg_x, ball_y, 0.04)),
             f"{side}Toes": ((sx * leg_x, ball_y, 0.04), (sx * leg_x, toe_y + 0.01, 0.03)),
         })
+    joints.update(measure_fingers(vs, wrist, direction))
     # Every joint must lie inside the Body bounding box (catches a mirrored or mis-scaled measurement).
     lo, hi = vs.min(0), vs.max(0)
     for name, (head, tail) in joints.items():
@@ -283,6 +374,14 @@ HIERARCHY = [
     ("RightShoulder", "Chest"), ("RightUpperArm", "RightShoulder"), ("RightLowerArm", "RightUpperArm"), ("RightHand", "RightLowerArm"),
     ("RightUpperLeg", "Hips"), ("RightLowerLeg", "RightUpperLeg"), ("RightFoot", "RightLowerLeg"), ("RightToes", "RightFoot"),
 ]
+
+
+for _side in ("Left", "Right"):
+    for _finger in FINGER_NAMES:
+        _parent = f"{_side}Hand"
+        for _segment in FINGER_SEGMENTS:
+            HIERARCHY.append((f"{_side}{_finger}{_segment}", _parent))
+            _parent = f"{_side}{_finger}{_segment}"
 
 
 def add_socket_bone(arm_data, hand):
@@ -334,7 +433,69 @@ def weight_report(body):
     return unweighted, max_inf, counts
 
 
-def skin_body(body, arm, root):
+def smoothstep(x, edge0, edge1):
+    t = min(1.0, max(0.0, (x - edge0) / (edge1 - edge0)))
+    return t * t * (3 - 2 * t)
+
+
+def nearest_on_polyline(point, pts, start_extension=0.03):
+    """Return (distance, arc position) of the closest point on the polyline; the first segment may extend backwards."""
+    best = (1e9, 0.0)
+    arc = 0.0
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        seg = b - a
+        length = np.linalg.norm(seg)
+        t = float(((point - a) @ seg) / (length * length))
+        lo = -start_extension / length if i == 0 else 0.0
+        t = min(1.0, max(lo, t))
+        dist = float(np.linalg.norm(point - (a + seg * t)))
+        if dist < best[0]:
+            best = (dist, arc + t * length)
+        arc += length
+    return best
+
+
+def apply_finger_weights(body, joints, radius=0.026, thumb_radius=0.032, blend=0.010):
+    """Give each finger vertex weights on its own three bones (blended into the hand weights near the knuckle)."""
+    groups = body.vertex_groups
+    for side, sx in (("Left", 1), ("Right", -1)):
+        lines = {}
+        for finger in FINGER_NAMES:
+            pts = [np.array(joints[f"{side}{finger}{FINGER_SEGMENTS[0]}"][0])]
+            for segment in FINGER_SEGMENTS:
+                pts.append(np.array(joints[f"{side}{finger}{segment}"][1]))
+            lines[finger] = pts
+        for v in body.data.vertices:
+            if sx * v.co.x < 0.40 or v.co.z > 1.0:
+                continue
+            point = np.array(v.co[:])
+            finger, (dist, arc) = min(((f, nearest_on_polyline(point, p)) for f, p in lines.items()), key=lambda item: item[1][0])
+            if dist > (thumb_radius if finger == "Thumb" else radius):
+                continue
+            pts = lines[finger]
+            a1 = np.linalg.norm(pts[1] - pts[0])
+            a2 = a1 + np.linalg.norm(pts[2] - pts[1])
+            prox = 1 - smoothstep(arc, a1 - blend, a1 + blend)
+            dist_w = smoothstep(arc, a2 - blend, a2 + blend)
+            mix = smoothstep(arc, 0.0, 0.03) if finger == "Thumb" else smoothstep(arc, -0.012, 0.010)
+            new = {f"{side}{finger}{FINGER_SEGMENTS[0]}": prox, f"{side}{finger}{FINGER_SEGMENTS[1]}": 1 - prox - dist_w,
+                   f"{side}{finger}{FINGER_SEGMENTS[2]}": dist_w}
+            old = {groups[g.group].name: g.weight for g in v.groups}
+            for name in old:
+                groups[name].remove([v.index])
+            for name, weight in old.items():
+                if weight * (1 - mix) > 1e-4:
+                    groups[name].add([v.index], weight * (1 - mix), 'REPLACE')
+            for name, weight in new.items():
+                if weight * mix > 1e-4:
+                    groups[name].add([v.index], weight * mix, 'REPLACE')
+
+
+def skin_body(body, arm, root, joints):
+    finger_bones = [b for side in ("Left", "Right") for b in finger_bone_names(side)]
+    for name in finger_bones:
+        arm.data.bones[name].use_deform = False  # Heat weights are solved for the body without fingers; fingers follow.
     bpy.ops.object.select_all(action='DESELECT')
     body.select_set(True)
     arm.select_set(True)
@@ -365,6 +526,11 @@ def skin_body(body, arm, root):
             for g in body.data.vertices[src_index].groups:
                 body.vertex_groups[g.group].add([v.index], g.weight, 'REPLACE')
         method += f"; {unweighted} unweighted vertices filled from the nearest weighted vertex"
+    for name in finger_bones:
+        arm.data.bones[name].use_deform = True
+        body.vertex_groups.new(name=name)
+    apply_finger_weights(body, joints)
+    method += "; fingers weighted per segment by distance to the finger lines"
     bpy.ops.object.select_all(action='DESELECT')
     body.select_set(True)
     bpy.context.view_layer.objects.active = body
@@ -631,7 +797,7 @@ def main():
     root.empty_display_type = 'PLAIN_AXES'
     bpy.context.scene.collection.objects.link(root)
     arm = build_armature(root, joints)
-    method = skin_body(body, arm, root)
+    method = skin_body(body, arm, root, joints)
     skin_tank(tank, arm, root)
     unweighted, max_inf, counts = weight_report(body)
     print("WEIGHTING:", method)
@@ -640,6 +806,9 @@ def main():
     require(SOCKET_BONE not in body.vertex_groups, "WeaponSocket must not deform the mesh")
     print("BONES:", [b.name for b in arm.data.bones])
 
+    if args.finger_render_dir:
+        import hq_finger_test
+        hq_finger_test.render_finger_tests(setup_render_scene(), args.finger_render_dir, arm, body, tank, joints, finger_bone_names)
     if args.render_dir:
         os.makedirs(args.render_dir, exist_ok=True)
         cam = setup_render_scene()

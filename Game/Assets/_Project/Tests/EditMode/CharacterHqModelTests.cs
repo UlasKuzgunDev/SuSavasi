@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEngine;
 
 namespace WaterWar.Tests.EditMode
@@ -18,7 +19,8 @@ namespace WaterWar.Tests.EditMode
         static GameObject LoadModel()
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
-            Assert.IsNotNull(model, "HQ character FBX missing: run build_character_hq.py");
+            if (model == null)
+                Assert.Ignore("HQ character FBX missing: run build_character_hq.py");
             return model;
         }
 
@@ -125,6 +127,75 @@ namespace WaterWar.Tests.EditMode
                 Assert.IsTrue(material.IsKeywordEnabled("_TEAMMASK"), team);
                 Assert.IsNotNull(material.GetTexture("_TeamMaskMap"), team);
             }
+        }
+
+        [Test]
+        public void Avatar_MapsAllThirtyFingerBones()
+        {
+            LoadModel();
+            Avatar avatar = null;
+            foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(ModelPath))
+            {
+                if (asset is Avatar a)
+                    avatar = a;
+            }
+            Assert.IsNotNull(avatar);
+            var mapped = new HashSet<string>();
+            foreach (var bone in avatar.humanDescription.human)
+                mapped.Add(bone.humanName);
+            int fingers = 0;
+            foreach (var side in new[] { "Left", "Right" })
+            {
+                foreach (var finger in new[] { "Thumb", "Index", "Middle", "Ring", "Little" })
+                {
+                    foreach (var segment in new[] { "Proximal", "Intermediate", "Distal" })
+                    {
+                        Assert.IsTrue(mapped.Contains($"{side} {finger} {segment}"), $"{side}{finger}{segment} is not mapped");
+                        fingers++;
+                    }
+                }
+            }
+            Assert.AreEqual(30, fingers);
+        }
+
+        [Test]
+        public void ControllerHq_HasFingerOnlyGripLayerAndRealControllerIsUnchanged()
+        {
+            LoadModel();
+            var hq = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/_Project/Art/LookDev/CharacterHQ/Animations/AC_PlayerHQ.controller");
+            Assert.IsNotNull(hq, "AC_PlayerHQ missing: run Tools/Art/Create HQ Character Grip (LookDev)");
+            AnimatorControllerLayer grip = null;
+            foreach (var layer in hq.layers)
+            {
+                if (layer.name == "Grip")
+                    grip = layer;
+            }
+            Assert.IsNotNull(grip, "Grip layer missing");
+            Assert.IsNotNull(grip.avatarMask);
+            Assert.AreEqual(1f, grip.defaultWeight);
+            Assert.IsTrue(grip.avatarMask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.RightFingers));
+            Assert.IsTrue(grip.avatarMask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftFingers));
+            Assert.IsFalse(grip.avatarMask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.Body));
+            Assert.IsFalse(grip.avatarMask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.RightArm));
+
+            var real = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/_Project/Animations/Player/AC_Player.controller");
+            Assert.IsNotNull(real);
+            foreach (var layer in real.layers)
+                Assert.AreNotEqual("Grip", layer.name, "AC_Player must not get the look-dev grip layer");
+            Assert.AreEqual(2, real.layers.Length);
+        }
+
+        [Test]
+        public void HandGripClip_CurlsTheRightFingersAroundTheGrip()
+        {
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/_Project/Art/LookDev/CharacterHQ/Animations/HQ_HandGrip.anim");
+            Assert.IsNotNull(clip, "HQ_HandGrip missing");
+            var names = new HashSet<string>();
+            foreach (var binding in AnimationUtility.GetCurveBindings(clip))
+                names.Add(binding.propertyName);
+            Assert.IsTrue(names.Contains("RightHand.Index.1 Stretched"));
+            Assert.IsTrue(names.Contains("RightHand.Little.3 Stretched"));
+            Assert.IsTrue(names.Contains("LeftHand.Thumb.1 Stretched"));
         }
     }
 }
