@@ -1,10 +1,12 @@
 using UnityEngine;
+using WaterWar.Gameplay.Health;
+using WaterWar.Gameplay.Weapons;
 
 namespace WaterWar.Client
 {
     /// <summary>
-    /// SADECE ÇEVRİMDIŞI DENEME: isabet alan su miktarını sayar ve isabette renk değiştirir. Oynanış kodu değildir
-    /// (ıslaklık G3, taş hasarı G4). Ağ yok; karar sunucudadır.
+    /// SADECE ÇEVRİMDIŞI DENEME: isabet alan su miktarını sayar, isabette renk değiştirir ve G3 can/ıslaklık/hastalık
+    /// mantığını (HealthMath) 30 Hz'de çalıştırır. Ağ yok; gerçek oyunda karar sunucudadır.
     /// </summary>
     public class TargetDummy : MonoBehaviour
     {
@@ -16,9 +18,16 @@ namespace WaterWar.Client
         [SerializeField] Color idleColor = new Color(0.85f, 0.85f, 0.85f);
         [SerializeField] Color hitColor = new Color(0.2f, 0.6f, 1f);
         [SerializeField] float flashSeconds = 0.15f;
+        [Tooltip("Boşsa HealthSettings.Default kullanılır.")]
+        [SerializeField] HealthConfig healthConfig;
+        [Tooltip("İsabette hasar/ıslaklık hesabı için. Boşsa WeaponSettings.Default kullanılır.")]
+        [SerializeField] WeaponConfig weaponConfig;
 
         MaterialPropertyBlock block;
         float flashTimer;
+        HealthSettings healthSettings;
+        WeaponSettings weaponSettings;
+        float tickAccumulator;
 
         public int TeamId => teamId;
 
@@ -28,8 +37,16 @@ namespace WaterWar.Client
         /// <summary>İsabet sayısı.</summary>
         public int HitCount { get; private set; }
 
+        /// <summary>Güncel can/ıslaklık durumu.</summary>
+        public HealthState Vitals { get; private set; }
+
+        public bool IsDead => HealthMath.IsDead(Vitals);
+
         void Awake()
         {
+            healthSettings = HealthSettings.Sanitize(healthConfig != null ? healthConfig.Settings : HealthSettings.Default);
+            weaponSettings = WeaponSettings.Sanitize(weaponConfig != null ? weaponConfig.Settings : WeaponSettings.Default);
+            Vitals = HealthMath.Spawn(healthSettings);
             if (targetRenderer == null)
                 targetRenderer = GetComponentInChildren<Renderer>();
             block = new MaterialPropertyBlock();
@@ -45,14 +62,30 @@ namespace WaterWar.Client
             SetColor(hitColor);
         }
 
+        /// <summary>Rakip isabetinin can ve ıslaklık etkisi. Takım arkadaşı etkilenmez.</summary>
+        public void ApplyHit(int attackerTeamId)
+        {
+            Vitals = HealthMath.ApplyHit(Vitals, weaponSettings, attackerTeamId, teamId, healthSettings);
+        }
+
         public void ResetCounters()
         {
             TotalWater = 0;
             HitCount = 0;
+            Vitals = HealthMath.Spawn(healthSettings);
         }
 
         void Update()
         {
+            // Sabit 30 Hz adım; gerçek oyunda tick sunucudan gelir.
+            tickAccumulator = Mathf.Min(tickAccumulator + Time.deltaTime, 0.25f);
+            float step = 1f / HealthSettings.TickRate;
+            while (tickAccumulator >= step)
+            {
+                tickAccumulator -= step;
+                Vitals = HealthMath.Tick(Vitals, healthSettings);
+            }
+
             if (flashTimer <= 0f)
                 return;
             flashTimer -= Time.deltaTime;
@@ -70,6 +103,14 @@ namespace WaterWar.Client
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+        string Label()
+        {
+            string head = $"team {teamId}\nwater {TotalWater} ({HitCount})";
+            if (IsDead)
+                return head + "\nDEAD";
+            return head + $"\nhp {HealthMath.Health(Vitals)}  wet {Mathf.RoundToInt(HealthMath.WetnessExact(Vitals))}\n{HealthMath.StageName(Vitals, healthSettings)}";
+        }
+
         void OnGUI()
         {
             var cam = Camera.main;
@@ -78,7 +119,7 @@ namespace WaterWar.Client
             var screen = cam.WorldToScreenPoint(transform.position + Vector3.up * 1.4f);
             if (screen.z <= 0f)
                 return;
-            GUI.Label(new Rect(screen.x - 50f, Screen.height - screen.y - 20f, 120f, 40f), $"team {teamId}\nwater {TotalWater} ({HitCount})");
+            GUI.Label(new Rect(screen.x - 60f, Screen.height - screen.y - 40f, 140f, 80f), Label());
         }
 #endif
     }
