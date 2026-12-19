@@ -14,6 +14,20 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 
 ---
 
+### #23 — İsabet can götürür ve ıslatır; ıslaklık üç hastalık evresine yol açar, hastalık tek başına öldürmez
+- Tarih: 2026-12-19
+- Durum: Kabul edildi
+- Bağlam: G3 (ıslaklık, hastalık, can) başlıyor. GDD'de "su canı doğrudan azaltmaz, sadece hastalık azaltır" yazıyordu. Süleyman hastalığın öldürmemesini, öldürmek için rakibin vurmaya devam etmesini istedi; iki kural birlikte uygulanınca can hiç 0 olmaz, kimse ölemezdi. Ayrıca hastalığın evreli olması (ağırlaştıkça daha hızlı can kaybı, daha geç iyileşme) istendi.
+- Karar:
+  - Rakibin her isabeti hem canı azaltır hem ıslaklığı artırır. Değerler silah ayarındadır (su tabancası: 2 can, 4 ıslaklık); diğer silahlar farklı değerler kullanır.
+  - Islaklık 0–100. Evreler: Sağlıklı (0–29), Nezle (30–59), Grip (60–84), Zatürre (85–100). Her evrenin saniyelik can kaybı (0/1/3/6), canı indirebileceği alt sınırı (–/50/30/10) ve kurumaya başlama süresi (3/5/7/10 sn) vardır.
+  - Hastalık canı alt sınırın altına indiremez; ölüm sadece isabetle olur. Can 0 olunca oyuncu ölür (yeniden doğma G4/N3).
+  - Can sadece sağlıklıyken ve 4 sn vurulmayınca dolar (saniyede 5). Ağır evreden kuruma geç başladığı için iyileşme kendiliğinden uzar; ayrı bir yavaşlatma yoktur.
+  - Evre sayısı, isimleri ve bütün değerler ayar dosyasındadır (ScriptableObject); M1 playtest'inde ayarlanır.
+  - Zırh veya soğuğa karşı koruma M1'de yoktur; playtest'ten sonra ekipçe konuşulur (GDD → Açık sorular).
+- Alternatifler: Suyun sadece ıslatması, canı sadece hastalığın götürmesi (eski GDD; hastalık öldürmezse kimse ölemez; reddedildi); hastayken su can götürür, sağlıklıyken götürmez (daha karmaşık, oyuncuya anlatması zor; reddedildi); bitirme vuruşu: can tabandayken tek isabet öldürür, öncesinde isabet can götürmez (uzun çatışmada hasarı yansıtmıyor; reddedildi); 4 veya daha fazla evre, verem dahil (oyuncu çatışmada evreleri ayırt edemez, her evre ek görsel iş; verem gerçekte ağır bir hastalık, neşeli bir oyunda rahatsız edici olabilir; M1'de 3 evre seçildi, playtest'ten sonra artırılabilir).
+- Sonuçları: GDD'deki "su canı doğrudan azaltmaz" kuralı kalktı. HUD (A3) ıslaklık eşiği yerine evre gösterebilmeli; `PlayerHud.SetSickThreshold`/`SetSick` evre bilgisine göre yeniden düşünülebilir (Enes). N3'te can, ıslaklık ve evre senkronize edilir; isabet hesabı N2'de sunucuda yapılır, hasar ve ıslaklık uygulaması G3 mantığını çağırır. Takım arkadaşının isabeti hiçbir şey yapmaz (GDD → Silahlar).
+
 ### #22 — Su sırttaki tüpte durur, hortumla tabancaya bağlıdır; tabancadaki mavi hazne süstür
 - Tarih: 2026-12-17
 - Durum: Kabul edildi
