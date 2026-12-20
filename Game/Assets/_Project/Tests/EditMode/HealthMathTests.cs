@@ -102,7 +102,7 @@ namespace WaterWar.Tests.EditMode
         {
             // Kurumayı engellemek için her saniye vur (damage 0, wetness 0 yeter: TicksSinceHit sıfırlanır).
             var st = WithWetness(wetness);
-            for (int i = 0; i < 60 * Hz; i++)
+            for (int i = 0; i < 120 * Hz; i++)
             {
                 if (i % Hz == 0)
                     st = HealthMath.ApplyHit(st, 0, 0, S);
@@ -124,9 +124,9 @@ namespace WaterWar.Tests.EditMode
         public void Sickness_DamageRateIsExactPerSecond()
         {
             var st = Run(WithWetness(95), Hz);
-            Assert.AreEqual(100 * Hz - 6 * Hz, st.HealthUnits);
+            Assert.AreEqual(100 * Hz - 2 * Hz, st.HealthUnits);
             st = Run(WithWetness(70), Hz);
-            Assert.AreEqual(100 * Hz - 3 * Hz, st.HealthUnits);
+            Assert.AreEqual(100 * Hz - 1 * Hz, st.HealthUnits);
         }
 
         [Test]
@@ -318,7 +318,7 @@ namespace WaterWar.Tests.EditMode
         {
             Assert.AreEqual(4, S.Stages.Length);
             Assert.AreEqual(new[] { 0, 30, 60, 85 }, new[] { S.Stages[0].MinWetness, S.Stages[1].MinWetness, S.Stages[2].MinWetness, S.Stages[3].MinWetness });
-            Assert.AreEqual(new[] { 0, 1, 3, 6 }, new[] { S.Stages[0].DamagePerSecond, S.Stages[1].DamagePerSecond, S.Stages[2].DamagePerSecond, S.Stages[3].DamagePerSecond });
+            Assert.AreEqual(new[] { 0, 1, 1, 2 }, new[] { S.Stages[0].DamagePerSecond, S.Stages[1].DamagePerSecond, S.Stages[2].DamagePerSecond, S.Stages[3].DamagePerSecond });
             Assert.AreEqual(new[] { 0, 50, 30, 10 }, new[] { S.Stages[0].HealthFloor, S.Stages[1].HealthFloor, S.Stages[2].HealthFloor, S.Stages[3].HealthFloor });
             Assert.AreEqual(new[] { 3, 5, 7, 10 }, new[] { S.Stages[0].DryDelaySeconds, S.Stages[1].DryDelaySeconds, S.Stages[2].DryDelaySeconds, S.Stages[3].DryDelaySeconds });
             Assert.AreEqual(4, S.RegenDelaySeconds);

@@ -46,8 +46,8 @@ namespace WaterWar.Gameplay.Health
             {
                 new SicknessStage { Name = "Sağlıklı", MinWetness = 0, DamagePerSecond = 0, HealthFloor = 0, DryDelaySeconds = 3 },
                 new SicknessStage { Name = "Nezle", MinWetness = 30, DamagePerSecond = 1, HealthFloor = 50, DryDelaySeconds = 5 },
-                new SicknessStage { Name = "Grip", MinWetness = 60, DamagePerSecond = 3, HealthFloor = 30, DryDelaySeconds = 7 },
-                new SicknessStage { Name = "Zatürre", MinWetness = 85, DamagePerSecond = 6, HealthFloor = 10, DryDelaySeconds = 10 },
+                new SicknessStage { Name = "Grip", MinWetness = 60, DamagePerSecond = 1, HealthFloor = 30, DryDelaySeconds = 7 },
+                new SicknessStage { Name = "Zatürre", MinWetness = 85, DamagePerSecond = 2, HealthFloor = 10, DryDelaySeconds = 10 },
             },
         };
 

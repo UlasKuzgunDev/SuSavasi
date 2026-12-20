@@ -31,11 +31,11 @@ MonoBehaviour:
       DryDelaySeconds: 5
     - Name: Grip
       MinWetness: 60
-      DamagePerSecond: 3
+      DamagePerSecond: 1
       HealthFloor: 30
       DryDelaySeconds: 7
-    - Name: "Zat\u00FCrre"
+    - Name: "Zat\xFCrre"
       MinWetness: 85
-      DamagePerSecond: 6
+      DamagePerSecond: 2
       HealthFloor: 10
       DryDelaySeconds: 10
