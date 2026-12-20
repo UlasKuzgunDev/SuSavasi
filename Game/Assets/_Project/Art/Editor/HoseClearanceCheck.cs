@@ -205,7 +205,7 @@ namespace WaterWar.Art.Editor
         }
 
         // Smallest circumradius through points two samples apart, ignoring the collars at both ends.
-        static float MinBendRadius(Vector3[] points, float length, float fittingLength, out float at)
+        internal static float MinBendRadius(Vector3[] points, float length, float fittingLength, out float at)
         {
             float min = float.MaxValue;
             at = 0f;
@@ -252,14 +252,14 @@ namespace WaterWar.Art.Editor
             Object.DestroyImmediate(baked);
         }
 
-        static void CollectMeshTriangles(Mesh mesh, Matrix4x4 matrix, List<Vector3> output)
+        internal static void CollectMeshTriangles(Mesh mesh, Matrix4x4 matrix, List<Vector3> output)
         {
             var vertices = mesh.vertices;
             foreach (int index in mesh.triangles)
                 output.Add(matrix.MultiplyPoint3x4(vertices[index]));
         }
 
-        static float MinDistance(Vector3 p, List<Vector3> triangles)
+        internal static float MinDistance(Vector3 p, List<Vector3> triangles)
         {
             float best = float.MaxValue;
             for (int i = 0; i + 2 < triangles.Count; i += 3)
