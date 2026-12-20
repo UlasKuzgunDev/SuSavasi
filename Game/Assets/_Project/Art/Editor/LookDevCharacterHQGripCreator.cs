@@ -132,7 +132,7 @@ namespace WaterWar.Art.Editor
             return AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
         }
 
-        static void EnsureGripLayer(AnimatorController controller, AnimationClip clip, AvatarMask mask)
+        public static void EnsureGripLayer(AnimatorController controller, AnimationClip clip, AvatarMask mask)
         {
             var layers = controller.layers;
             int index = -1;

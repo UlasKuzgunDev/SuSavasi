@@ -151,32 +151,15 @@ namespace WaterWar.Art.Editor
                     continue;
                 }
 
-                var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
-                instance.name = name;
-                instance.transform.SetPositionAndRotation(Positions[i], Quaternion.Euler(0f, Yaws[i], 0f));
-                ApplyTeam(instance, Teams[i]);
-
+                var instance = InstantiateKid(root.transform, name, Teams[i], Positions[i], Yaws[i], prefab, pistol, controller);
+                if (instance == null)
+                    return;
                 var animator = instance.GetComponentInChildren<Animator>();
-                animator.runtimeAnimatorController = controller;
-                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;  // Edit-mode capture does not update culled animators.
-                animator.applyRootMotion = false;
                 var preview = instance.AddComponent<HosePosePreview>();
                 var so = new SerializedObject(preview);
                 so.FindProperty("pose").enumValueIndex = (int)TeamPoses[i];
                 so.FindProperty("animator").objectReferenceValue = animator;
                 so.ApplyModifiedPropertiesWithoutUndo();
-
-                var socket = FindChild(instance.transform, WeaponSocketName);
-                if (socket == null)
-                {
-                    Debug.LogError($"Place HQ Characters: {WeaponSocketName} not found on {name}. Scene was not saved.");
-                    return;
-                }
-                var held = (GameObject)PrefabUtility.InstantiatePrefab(pistol, socket);
-                held.transform.localPosition = HeldPistolOffset;
-                held.transform.localRotation = HeldPistolRotation;
-                held.transform.localScale = Vector3.one * HeldPistolScale;
-                LookDevPistolHQCreator.ApplyTeam(held, Teams[i]);
                 changed = true;
             }
 
@@ -190,6 +173,34 @@ namespace WaterWar.Art.Editor
             {
                 Debug.Log("Place HQ Characters: already placed, nothing to do.");
             }
+        }
+
+        // Shared by every placed kid: prefab instance, team outfit, controller, and the HQ pistol held in the WeaponSocket. Returns null (and logs) on failure.
+        public static GameObject InstantiateKid(Transform parent, string name, string team, Vector3 position, float yaw, GameObject prefab, GameObject pistol, RuntimeAnimatorController controller)
+        {
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            instance.name = name;
+            instance.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            ApplyTeam(instance, team);
+
+            var animator = instance.GetComponentInChildren<Animator>();
+            animator.runtimeAnimatorController = controller;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;  // Edit-mode capture does not update culled animators.
+            animator.applyRootMotion = false;
+
+            var socket = FindChild(instance.transform, WeaponSocketName);
+            if (socket == null)
+            {
+                Debug.LogError($"Place HQ Characters: {WeaponSocketName} not found on {name}. Scene was not saved.");
+                Object.DestroyImmediate(instance);
+                return null;
+            }
+            var held = (GameObject)PrefabUtility.InstantiatePrefab(pistol, socket);
+            held.transform.localPosition = HeldPistolOffset;
+            held.transform.localRotation = HeldPistolRotation;
+            held.transform.localScale = Vector3.one * HeldPistolScale;
+            LookDevPistolHQCreator.ApplyTeam(held, team);
+            return instance;
         }
 
         // Swap the base outfit slot on the instance for the team variant (Pink, Green, Yellow).
@@ -458,7 +469,7 @@ namespace WaterWar.Art.Editor
             }
         }
 
-        static GameObject FindRoot(UnityEngine.SceneManagement.Scene scene, string name)
+        public static GameObject FindRoot(UnityEngine.SceneManagement.Scene scene, string name)
         {
             foreach (var go in scene.GetRootGameObjects())
             {

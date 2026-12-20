@@ -17,7 +17,7 @@ namespace WaterWar.Art.Editor
         [MenuItem("Tools/Art/Import HQ Run Cycle (LookDev)")]
         public static void ImportRun()
         {
-            if (!ConfigureImporter())
+            if (!ConfigureImporter(ClipFbxPath, ClipName, true))
                 return;
             var clip = LoadClip();
             if (clip == null)
@@ -47,7 +47,8 @@ namespace WaterWar.Art.Editor
             return null;
         }
 
-        static bool ConfigureImporter()
+        // Shared with LookDevCharacterHQJumpImporter: every HQ take is imported the same way, only the loop flags differ.
+        public static bool ConfigureImporter(string fbxPath, string clipName, bool loop)
         {
             Avatar source = null;
             foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(LookDevCharacterHQCreator.ModelPath))
@@ -60,10 +61,10 @@ namespace WaterWar.Art.Editor
                 Debug.LogError("Import HQ Run: SplashKid has no avatar. Run Tools/Art/Create HQ Character first.");
                 return false;
             }
-            var importer = AssetImporter.GetAtPath(ClipFbxPath) as ModelImporter;
+            var importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
             if (importer == null)
             {
-                Debug.LogError($"Import HQ Run: {ClipFbxPath} not found. Run build_hq_run.py first.");
+                Debug.LogError($"Import HQ Run: {fbxPath} not found. Run its Blender build script first.");
                 return false;
             }
             importer.importAnimation = true;
@@ -80,9 +81,9 @@ namespace WaterWar.Art.Editor
                 return false;
             }
             var clip = defaults[0];
-            clip.name = ClipName;
-            clip.loopTime = true;
-            clip.loopPose = true;
+            clip.name = clipName;
+            clip.loopTime = loop;
+            clip.loopPose = loop;
             // Bake root rotation and height into the pose: the cycle runs in place, root motion stays off.
             clip.lockRootRotation = true;
             clip.keepOriginalOrientation = true;  // based upon Original: keep the authored forward lean
