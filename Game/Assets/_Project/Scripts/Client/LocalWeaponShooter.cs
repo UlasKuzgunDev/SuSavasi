@@ -154,7 +154,10 @@ namespace WaterWar.Client
                 {
                     var dummy = hit.collider.GetComponentInParent<TargetDummy>();
                     if (dummy != null)
+                    {
                         dummy.ReceiveWater(next.Water);
+                        dummy.ApplyHit(next.TeamId);
+                    }
                     if (splashFxPrefab != null)
                         Instantiate(splashFxPrefab, hit.point, Quaternion.LookRotation(hit.normal));
                     // İsabette damlalar sönsün diye gecikmeli yok et.

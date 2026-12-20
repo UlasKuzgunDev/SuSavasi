@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 678145672698481eb1cb8092cc82bc65, type: 3}
+  m_Name: HealthConfig
+  m_EditorClassIdentifier: WaterWar.Gameplay::WaterWar.Gameplay.Health.HealthConfig
+  Settings:
+    MaxHealth: 100
+    MaxWetness: 100
+    DrainPerSecond: 15
+    RegenDelaySeconds: 4
+    RegenPerSecond: 5
+    Stages:
+    - Name: "Sa\u011Fl\u0131kl\u0131"
+      MinWetness: 0
+      DamagePerSecond: 0
+      HealthFloor: 0
+      DryDelaySeconds: 3
+    - Name: Nezle
+      MinWetness: 30
+      DamagePerSecond: 1
+      HealthFloor: 50
+      DryDelaySeconds: 5
+    - Name: Grip
+      MinWetness: 60
+      DamagePerSecond: 1
+      HealthFloor: 30
+      DryDelaySeconds: 7
+    - Name: "Zat\xFCrre"
+      MinWetness: 85
+      DamagePerSecond: 2
+      HealthFloor: 10
+      DryDelaySeconds: 10
