@@ -51,8 +51,8 @@ Su tabancası, su balonu gibi su tabanlı silahlarla insanların hayatta kalmaya
   |---|---|---|---|---|
   | Sağlıklı | 0–29 | yok | – | 3 sn |
   | Nezle | 30–59 | saniyede 1 | 50 | 5 sn |
-  | Grip | 60–84 | saniyede 3 | 30 | 7 sn |
-  | Zatürre | 85–100 | saniyede 6 | 10 | 10 sn |
+  | Grip | 60–84 | saniyede 1 | 30 | 7 sn |
+  | Zatürre | 85–100 | saniyede 2 | 10 | 10 sn |
 
 - **Kuruma:** Oyuncu evresinin süresi kadar ıslanmazsa ıslaklık boşalmaya başlar; ıslaklık düştükçe evre de hafifler. Ağır evreden iyileşmek bu yüzden daha uzun sürer.
 - **Can dolması:** Sadece sağlıklıyken ve bir süre (4 sn) vurulmayınca can yavaşça dolar (saniyede 5).

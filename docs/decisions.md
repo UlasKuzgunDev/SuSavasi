@@ -20,7 +20,7 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 - Bağlam: G3 (ıslaklık, hastalık, can) başlıyor. GDD'de "su canı doğrudan azaltmaz, sadece hastalık azaltır" yazıyordu. Süleyman hastalığın öldürmemesini, öldürmek için rakibin vurmaya devam etmesini istedi; iki kural birlikte uygulanınca can hiç 0 olmaz, kimse ölemezdi. Ayrıca hastalığın evreli olması (ağırlaştıkça daha hızlı can kaybı, daha geç iyileşme) istendi.
 - Karar:
   - Rakibin her isabeti hem canı azaltır hem ıslaklığı artırır. Değerler silah ayarındadır (su tabancası: 2 can, 4 ıslaklık); diğer silahlar farklı değerler kullanır.
-  - Islaklık 0–100. Evreler: Sağlıklı (0–29), Nezle (30–59), Grip (60–84), Zatürre (85–100). Her evrenin saniyelik can kaybı (0/1/3/6), canı indirebileceği alt sınırı (–/50/30/10) ve kurumaya başlama süresi (3/5/7/10 sn) vardır.
+  - Islaklık 0–100. Evreler: Sağlıklı (0–29), Nezle (30–59), Grip (60–84), Zatürre (85–100). Her evrenin saniyelik can kaybı (0/1/1/2; ilk değer 0/1/3/6 idi, G3 playtest'inde hastalık çok hızlı can götürdüğü için Grip 1, Zatürre 2 yapıldı), canı indirebileceği alt sınırı (–/50/30/10) ve kurumaya başlama süresi (3/5/7/10 sn) vardır.
   - Hastalık canı alt sınırın altına indiremez; ölüm sadece isabetle olur. Can 0 olunca oyuncu ölür (yeniden doğma G4/N3).
   - Can sadece sağlıklıyken ve 4 sn vurulmayınca dolar (saniyede 5). Ağır evreden kuruma geç başladığı için iyileşme kendiliğinden uzar; ayrı bir yavaşlatma yoktur.
   - Evre sayısı, isimleri ve bütün değerler ayar dosyasındadır (ScriptableObject); M1 playtest'inde ayarlanır.
