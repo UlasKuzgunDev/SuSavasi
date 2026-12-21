@@ -62,3 +62,6 @@ desktop.ini
 
 # Builds
 /Builds/
+
+__pycache__/
+*.pyc

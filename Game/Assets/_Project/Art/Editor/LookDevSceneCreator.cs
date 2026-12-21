@@ -218,7 +218,7 @@ namespace WaterWar.Art.Editor
             },
         };
 
-        static Light FindSun()
+        internal static Light FindSun()
         {
             var existing = GameObject.Find("Directional Light");
             if (existing != null && existing.TryGetComponent(out Light found))
@@ -324,7 +324,7 @@ namespace WaterWar.Art.Editor
             glow.shadows = LightShadows.None;
         }
 
-        static Transform FindChild(Transform root, string name)
+        internal static Transform FindChild(Transform root, string name)
         {
             foreach (var child in root.GetComponentsInChildren<Transform>(true))
             {

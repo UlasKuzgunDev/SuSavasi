@@ -14,7 +14,10 @@ namespace WaterWar.Client.Effects
         [SerializeField] Pose pose;
         [SerializeField] Animator animator;
 
-        void Start()
+        void Start() => Apply();
+
+        /// <summary>Set the Animator parameters of the chosen pose. Also called from edit-mode capture tools.</summary>
+        public void Apply()
         {
             if (animator == null)
                 animator = GetComponentInChildren<Animator>();
