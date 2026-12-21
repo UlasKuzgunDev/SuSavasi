@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 5716149162429783037}
   - component: {fileID: 434139741724903529}
   - component: {fileID: 3559649227598692048}
+  - component: {fileID: 7312095468120357841}
   m_Layer: 0
   m_Name: LocalPlayer
   m_TagString: Player
@@ -325,3 +326,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: WaterWar.Client::WaterWar.Client.PistolVisual
   muzzle: {fileID: 0}
+--- !u!114 &7312095468120357841
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3560126113591513233}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c1f3a7e5b2d4096a1e4d7c9b3f60a52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: WaterWar.Client::WaterWar.Client.LocalPlayerHose
+  hosePrefab: {fileID: 4041845926994586671, guid: 763a97fa5d5a7ea42b31df0400e51845, type: 3}

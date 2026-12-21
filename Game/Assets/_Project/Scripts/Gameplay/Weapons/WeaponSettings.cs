@@ -44,6 +44,12 @@ namespace WaterWar.Gameplay.Weapons
         /// <summary>Mermi başına taşınan su (isabette G3/G4'e bildirilir).</summary>
         public int WaterPerProjectile;
 
+        /// <summary>Rakibe her isabetin götürdüğü can (G3, bkz. #23).</summary>
+        public int DamagePerHit;
+
+        /// <summary>Rakibe her isabetin eklediği ıslaklık (G3, bkz. #23).</summary>
+        public int WetnessPerHit;
+
         /// <summary>Karakter kökünden çıkış noktası, yaw'a göre yerel (x = sağ, y = yukarı, z = ileri). Sunucuda animasyon olmadığı için sabittir. Nişan almıyorken kullanılır.</summary>
         public Vector3 MuzzleOffset;
 
@@ -68,6 +74,8 @@ namespace WaterWar.Gameplay.Weapons
             HipSpreadDegrees = 2.5f,
             AimSpreadDegrees = 0f,
             WaterPerProjectile = 40,
+            DamagePerHit = 2,
+            WetnessPerHit = 4,
             MuzzleOffset = new Vector3(0.18f, 0.97f, 0.56f),
             AimMuzzleOffset = new Vector3(0.14f, 1.11f, 0.64f),
             AimConvergenceDistance = 50f,
@@ -93,6 +101,8 @@ namespace WaterWar.Gameplay.Weapons
                 HipSpreadDegrees = Clamp(s.HipSpreadDegrees, d.HipSpreadDegrees, 0f, 45f),
                 AimSpreadDegrees = Clamp(s.AimSpreadDegrees, d.AimSpreadDegrees, 0f, 45f),
                 WaterPerProjectile = Mathf.Clamp(s.WaterPerProjectile, 0, 100000),
+                DamagePerHit = Mathf.Clamp(s.DamagePerHit, 0, 1000),
+                WetnessPerHit = Mathf.Clamp(s.WetnessPerHit, 0, 1000),
                 MuzzleOffset = IsFinite(s.MuzzleOffset) ? s.MuzzleOffset : d.MuzzleOffset,
                 AimMuzzleOffset = IsFinite(s.AimMuzzleOffset) ? s.AimMuzzleOffset : d.AimMuzzleOffset,
                 AimConvergenceDistance = Clamp(s.AimConvergenceDistance, d.AimConvergenceDistance, 1f, 10000f),

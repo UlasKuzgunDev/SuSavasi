@@ -156,6 +156,8 @@ MonoBehaviour:
   idleColor: {r: 0.85, g: 0.85, b: 0.85, a: 1}
   hitColor: {r: 0.2, g: 0.6, b: 1, a: 1}
   flashSeconds: 0.15
+  healthConfig: {fileID: 11400000, guid: 34a8e7913fd24f67a447c21ef9fd1a48, type: 2}
+  weaponConfig: {fileID: 11400000, guid: dc5740d5d35feac4184f5d406d817b39, type: 2}
 --- !u!23 &193098513
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -288,6 +290,8 @@ MonoBehaviour:
   idleColor: {r: 0.85, g: 0.85, b: 0.85, a: 1}
   hitColor: {r: 0.2, g: 0.6, b: 1, a: 1}
   flashSeconds: 0.15
+  healthConfig: {fileID: 11400000, guid: 34a8e7913fd24f67a447c21ef9fd1a48, type: 2}
+  weaponConfig: {fileID: 11400000, guid: dc5740d5d35feac4184f5d406d817b39, type: 2}
 --- !u!23 &354538910
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -545,6 +549,8 @@ MonoBehaviour:
   idleColor: {r: 0.3, g: 0.5, b: 0.9, a: 1}
   hitColor: {r: 0.2, g: 0.6, b: 1, a: 1}
   flashSeconds: 0.15
+  healthConfig: {fileID: 11400000, guid: 34a8e7913fd24f67a447c21ef9fd1a48, type: 2}
+  weaponConfig: {fileID: 11400000, guid: dc5740d5d35feac4184f5d406d817b39, type: 2}
 --- !u!23 &903900600
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1055,6 +1061,8 @@ MonoBehaviour:
   idleColor: {r: 0.85, g: 0.85, b: 0.85, a: 1}
   hitColor: {r: 0.2, g: 0.6, b: 1, a: 1}
   flashSeconds: 0.15
+  healthConfig: {fileID: 11400000, guid: 34a8e7913fd24f67a447c21ef9fd1a48, type: 2}
+  weaponConfig: {fileID: 11400000, guid: dc5740d5d35feac4184f5d406d817b39, type: 2}
 --- !u!23 &1338726621
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1398,6 +1406,8 @@ MonoBehaviour:
   idleColor: {r: 0.85, g: 0.85, b: 0.85, a: 1}
   hitColor: {r: 0.2, g: 0.6, b: 1, a: 1}
   flashSeconds: 0.15
+  healthConfig: {fileID: 11400000, guid: 34a8e7913fd24f67a447c21ef9fd1a48, type: 2}
+  weaponConfig: {fileID: 11400000, guid: dc5740d5d35feac4184f5d406d817b39, type: 2}
 --- !u!23 &2045773712
 MeshRenderer:
   m_ObjectHideFlags: 0
