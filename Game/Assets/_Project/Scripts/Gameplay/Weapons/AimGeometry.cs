@@ -66,6 +66,27 @@ namespace WaterWar.Gameplay.Weapons
         }
 
         /// <summary>
+        /// Karar #26: mermi doğmadan önce taranacak çizgi. Başlangıç = karakterin dikey ekseninde, aktif namlu ofsetinin yüksekliğinde nokta
+        /// (rootPos + yukarı * ofset.y; nişanda AimMuzzleOffset, değilse MuzzleOffset), bitiş = <see cref="MuzzlePosition"/> (merminin doğacağı nokta).
+        /// Fizik çağrısı YOKTUR: raycast'i ve filtreyi (ateş eden ve takım arkadaşları yok sayılır, en yakın isabet kazanır) çağıran taraf uygular.
+        /// Yaw, <see cref="TryBuildProjectile"/> ile aynı şekilde [0, 360) aralığına getirilir; sonlu değilse false döner ve çıkışlar rootPos olur.
+        /// </summary>
+        public static bool TryMuzzleSweep(Vector3 rootPos, float yaw, bool aiming, in WeaponSettings settings, out Vector3 from, out Vector3 to)
+        {
+            from = rootPos;
+            to = rootPos;
+            if (!IsFinite(yaw))
+                return false;
+
+            var s = WeaponSettings.Sanitize(settings);
+            float wrapped = Mathf.Repeat(yaw, 360f);
+            float cleanYaw = wrapped >= 360f ? 0f : wrapped;
+            from = rootPos + Vector3.up * (aiming ? s.AimMuzzleOffset : s.MuzzleOffset).y;
+            to = MuzzlePosition(rootPos, cleanYaw, aiming, s);
+            return true;
+        }
+
+        /// <summary>
         /// Nişan noktası. hitDistance, <see cref="CameraRay"/> boyunca fizik raycast mesafesidir; NaN ya da negatif = isabet yok
         /// ve AimConvergenceDistance kullanılır. Mesafe MaxAimDistance'a kırpılır.
         /// </summary>

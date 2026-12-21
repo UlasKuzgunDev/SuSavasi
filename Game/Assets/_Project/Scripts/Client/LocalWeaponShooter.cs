@@ -147,11 +147,26 @@ namespace WaterWar.Client
             if (!AimGeometry.TryBuildProjectile(root, y, p, aiming, hitDistance, geometry, settings, playerId, teamId, lastResult.ShotIndex, out var projectile))
                 return;
 
-            var visual = CreateVisual(projectile);
-            live.Add(new Live { Projectile = projectile, Previous = projectile.Position, Visual = visual });
+            // Karar #26: doğmadan önce gövdeden namluya tara; isabet varsa mermi hiç doğmaz.
+            if (AimGeometry.TryMuzzleSweep(root, y, aiming, settings, out var sweepFrom, out var sweepTo)
+                && SweepHit(sweepFrom, sweepTo, projectile, out var muzzleHit))
+            {
+                // Namlu efekti duvarın ya da rakibin arkasında değil, isabet noktasının biraz önünde çıkar.
+                if (muzzleFxPrefab != null)
+                {
+                    var sweepDir = (sweepTo - sweepFrom).normalized;
+                    var fxPos = muzzleHit.point - sweepDir * 0.05f;
+                    Instantiate(muzzleFxPrefab, fxPos, Quaternion.LookRotation(projectile.Velocity));
+                }
+                ApplyProjectileHit(muzzleHit, projectile);
+                return;
+            }
 
             if (muzzleFxPrefab != null)
                 Instantiate(muzzleFxPrefab, projectile.Position, Quaternion.LookRotation(projectile.Velocity));
+
+            var visual = CreateVisual(projectile);
+            live.Add(new Live { Projectile = projectile, Previous = projectile.Position, Visual = visual });
         }
 
         void StepProjectiles()
@@ -167,17 +182,7 @@ namespace WaterWar.Client
 
                 if (SweepHit(before, next.Position, next, out var hit))
                 {
-                    var dummy = hit.collider.GetComponentInParent<TargetDummy>();
-                    if (dummy != null)
-                    {
-                        dummy.ReceiveWater(next.Water);
-                        dummy.ApplyHit(next.TeamId);
-                    }
-                    var testBase = hit.collider.GetComponentInParent<TestStoneDepot>();
-                    if (testBase != null)
-                        testBase.ApplyHit(next.TeamId);
-                    if (splashFxPrefab != null)
-                        Instantiate(splashFxPrefab, hit.point, Quaternion.LookRotation(hit.normal));
+                    ApplyProjectileHit(hit, next);
                     // İsabette damlalar sönsün diye gecikmeli yok et.
                     if (l.Visual != null)
                         l.Visual.transform.position = hit.point;
@@ -194,6 +199,22 @@ namespace WaterWar.Client
                     live.RemoveAt(i);
                 }
             }
+        }
+
+        // Uçuştaki ve doğma anındaki (#26) isabetin ortak sonucu: hedefe su ve hasar, sıçrama efekti.
+        void ApplyProjectileHit(in RaycastHit hit, in WaterProjectile projectile)
+        {
+            var dummy = hit.collider.GetComponentInParent<TargetDummy>();
+            if (dummy != null)
+            {
+                dummy.ReceiveWater(projectile.Water);
+                dummy.ApplyHit(projectile.TeamId);
+            }
+            var testBase = hit.collider.GetComponentInParent<TestStoneDepot>();
+            if (testBase != null)
+                testBase.ApplyHit(projectile.TeamId);
+            if (splashFxPrefab != null)
+                Instantiate(splashFxPrefab, hit.point, Quaternion.LookRotation(hit.normal));
         }
 
         // Eski ve yeni konum arasını tara; ateş edenin kendi collider'ları ve takım arkadaşı dummy'ler yok sayılır (#17).
