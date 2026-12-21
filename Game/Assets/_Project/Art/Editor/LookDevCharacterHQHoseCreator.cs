@@ -29,8 +29,10 @@ namespace WaterWar.Art.Editor
 
         // Direction (WeaponSocket local) the hose leaves the grip butt: straight down, a touch away from the palm heel.
         public static readonly Vector3 GripExit = new Vector3(0f, -0.989f, 0.148f);
-        // Grip butt centre (WeaponSocket local), the quick connector position before the shift.
-        public static readonly Vector3 GripButt = new Vector3(-0.008f, -0.087f, -0.003f);
+        // Grip butt centre in the HQ pistol prefab space (bottom cap centre).
+        static readonly Vector3 PistolButtLocal = new Vector3(-0.002f, -0.105f, -0.027f);
+        // Grip butt centre in WeaponSocket space, before the shift. Follow the held pistol placement.
+        public static Vector3 GripButt => LookDevCharacterHQCreator.HeldPistolOffset + LookDevCharacterHQCreator.HeldPistolRotation * (PistolButtLocal * LookDevCharacterHQCreator.HeldPistolScale);
 
         // Anchors from the tank bottom ring to the grip butt. gripShift moves the two grip-end anchors along GripExit.
         public static WaterHose.AnchorSpec[] BuildAnchors(float gripShift, float sideSign = -1f, float exitLength = 0.10f, float hip2Drop = 0f, float hip3Drop = 0f, float tankDrop = 0.13f)
@@ -54,9 +56,9 @@ namespace WaterWar.Art.Editor
         }
 
         public static WaterHose.AnchorSpec[] FinalAnchors => BuildAnchors(FinalGripShift, -1f, FinalExitLength, FinalHipDrop, FinalHipDrop);
-        // Chosen by a sweep over exit length and hip drop (bend radius first, body clearance at least 8 mm). Grip shift -15 mm seats the collar into the grip butt cap; the exit length keeps anchor #4 where it was.
-        public const float FinalGripShift = -0.015f;
-        public const float FinalExitLength = 0.235f;
+        // Picked by a sweep over grip shift and hip drop: collar clear of the fist, body clearance 5 mm or more, bend 4 cm or more. Keep exit length + shift = 0.22 so anchor #4 stays put.
+        public const float FinalGripShift = 0.005f;
+        public const float FinalExitLength = 0.215f;
         public const float FinalHipDrop = 0.07f;
 
         public static string HoseMaterialPath(string team) => LookDevCharacterHQCreator.MaterialsFolder + "/" + HoseMaterialPrefix + team + ".mat";

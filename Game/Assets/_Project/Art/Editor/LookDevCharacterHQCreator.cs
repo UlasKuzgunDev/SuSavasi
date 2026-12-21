@@ -30,12 +30,9 @@ namespace WaterWar.Art.Editor
         public const string WeaponSocketName = "WeaponSocket";
 
         // Uniform scale applied to the HQ pistol instance held by the HQ characters (the prefab itself stays unscaled).
-        public const float HeldPistolScale = 1.3f;
-        // Held pistol transform in WeaponSocket space (meters), derived by LookDevCharacterHQGripMeasure (sampled identical in Idle, Run and Aim):
-        // - pistol handle axis (prefab space, bottom to top, between the bottom cap and the body): (0, 0.941, 0.339), handle centre (0, -0.0625, -0.002);
-        // - fist: the Middle/Ring/Little curl-plane normal is (-0.200, 0.973, 0.118) in socket space, the finger loops centre on (-0.004, -0.029, 0.016);
-        // - rotation stays identity (barrel along the hand forward +Z; mapping the handle axis onto the curl-plane axis pitched the barrel up); position = handle centre onto loop centre (-0.004, 0.052, 0.019) shifted 0.4 cm toward -X (1.5 cm put the handle outside the fist in the Run up frame).
-        public static readonly Vector3 HeldPistolOffset = new Vector3(-0.008f, 0.052f, 0.019f);
+        public const float HeldPistolScale = 1.0f;
+        // Held pistol transform in WeaponSocket space (meters), found by LookDevCharacterHQFistFit (enclosure field of the Idle fist). Scale 1.0 beat 1.1 to 1.3. Keep the rotation identity so the barrel stays level and forward.
+        public static readonly Vector3 HeldPistolOffset = new Vector3(-0.031f, 0.020f, 0.012f);
         public static readonly Quaternion HeldPistolRotation = Quaternion.identity;
 
         static readonly string[] Teams = { "Pink", "Green", "Yellow" };
@@ -134,14 +131,8 @@ namespace WaterWar.Art.Editor
                 var existing = root.transform.Find(name);
                 if (existing != null)
                 {
-                    // Already placed: only keep the controller current (AC_PlayerHQ adds the finger grip layer).
-                    var existingSocket = FindChild(existing, WeaponSocketName);
-                    if (existingSocket != null && existingSocket.childCount > 0 && (existingSocket.GetChild(0).localPosition != HeldPistolOffset || existingSocket.GetChild(0).localRotation != HeldPistolRotation))
-                    {
-                        existingSocket.GetChild(0).localPosition = HeldPistolOffset;
-                        existingSocket.GetChild(0).localRotation = HeldPistolRotation;
-                        changed = true;
-                    }
+                    // Keep the pistol placement and the controller current (AC_PlayerHQ adds the finger grip layer).
+                    changed |= SyncHeldPistol(existing);
                     var existingAnimator = existing.GetComponentInChildren<Animator>();
                     if (existingAnimator != null && existingAnimator.runtimeAnimatorController != controller)
                     {
@@ -163,6 +154,9 @@ namespace WaterWar.Art.Editor
                 changed = true;
             }
 
+            foreach (Transform kid in root.transform)
+                changed |= SyncHeldPistol(kid);
+
             if (changed)
             {
                 EditorSceneManager.MarkSceneDirty(scene);
@@ -173,6 +167,21 @@ namespace WaterWar.Art.Editor
             {
                 Debug.Log("Place HQ Characters: already placed, nothing to do.");
             }
+        }
+
+        // Move the held pistol of a placed kid to the current placement constants. Return true when something changed.
+        public static bool SyncHeldPistol(Transform kid)
+        {
+            var socket = FindChild(kid, WeaponSocketName);
+            if (socket == null || socket.childCount == 0)
+                return false;
+            var held = socket.GetChild(0);
+            if (held.localPosition == HeldPistolOffset && held.localRotation == HeldPistolRotation && held.localScale == Vector3.one * HeldPistolScale)
+                return false;
+            held.localPosition = HeldPistolOffset;
+            held.localRotation = HeldPistolRotation;
+            held.localScale = Vector3.one * HeldPistolScale;
+            return true;
         }
 
         // Shared by every placed kid: prefab instance, team outfit, controller, and the HQ pistol held in the WeaponSocket. Returns null (and logs) on failure.
