@@ -7,6 +7,9 @@
         "WaterWar.Shared",
         "WaterWar.Gameplay",
         "WaterWar.Client",
+        "WaterWar.Client.LookDev",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
         "Unity.InputSystem",
         "Unity.Cinemachine"
     ],

@@ -16,6 +16,9 @@ namespace WaterWar.Art.Editor
         public const string LookDevVolumesFolder = LookDevRoot + "/Volumes";
         public const string LookDevMoodsFolder = LookDevRoot + "/Moods";
         public const string LookDevShaderPath = LookDevRoot + "/Shaders/LookDevToon.shader";
+        public const string LookDevTexturesFolder = LookDevRoot + "/Textures";
+        public const string LookDevStylizedShaderPath = LookDevRoot + "/Shaders/LookDevStylized.shader";
+        public const string LookDevSkyShaderPath = LookDevRoot + "/Shaders/LookDevSky.shader";
 
         public static string MaterialPath(string slotName) => MaterialsFolder + "/" + slotName + ".mat";
     }

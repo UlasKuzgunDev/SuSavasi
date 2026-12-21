@@ -9,14 +9,20 @@ using UnityEngine.Rendering;
 
 namespace WaterWar.Client.LookDev
 {
-    // Preview the look-dev scene offline. Keys: 1/2/3 mood, T toon, drag/arrows orbit, scroll zoom, P/F12 screenshot, H legend.
+    // Preview the look-dev scene offline. Keys: 1-9 mood, T cycles materials (Original/Toon/Stylized), drag/arrows orbit, scroll zoom, P/F12 screenshot, H legend.
     public class LookDevPreview : MonoBehaviour
     {
+        const int ModeCount = 3;
+        static readonly string[] ModeNames = { "Original", "Toon", "Stylized" };
+
         [Serializable]
         public struct MaterialPair
         {
             public Material original;
             public Material toon;
+            public Material stylized;
+
+            public Material Get(int mode) => mode == 0 ? original : mode == 1 ? toon : stylized;
         }
 
         const string ScreenshotFolderName = "LookDevScreenshots";
@@ -33,6 +39,8 @@ namespace WaterWar.Client.LookDev
         [SerializeField] LookDevMood[] moods;
         [SerializeField] MaterialPair[] materialPairs;
         [SerializeField] bool startToon = true;
+        [Tooltip("0 Original, 1 Toon, 2 Stylized; -1 uses Start Toon.")]
+        [SerializeField] int startMode = -1;
 
         [Header("Orbit")]
         [SerializeField] float dragSpeed = 0.25f;
@@ -40,11 +48,12 @@ namespace WaterWar.Client.LookDev
         [SerializeField] float zoomStep = 0.1f;
         [SerializeField] Vector2 distanceRange = new Vector2(2f, 25f);
 
-        readonly Dictionary<Material, Material> toToon = new Dictionary<Material, Material>();
-        readonly Dictionary<Material, Material> toOriginal = new Dictionary<Material, Material>();
+        // Per target mode: any known material of a pair maps to that pair's material for the mode.
+        readonly Dictionary<Material, Material>[] replacements = new Dictionary<Material, Material>[ModeCount];
+        readonly bool[] modeAvailable = new bool[ModeCount];
 
         int moodIndex;
-        bool toon;
+        int mode = -1;
         bool showLegend = true;
         float yaw;
         float pitch;
@@ -54,12 +63,25 @@ namespace WaterWar.Client.LookDev
 
         void Start()
         {
+            for (int m = 0; m < ModeCount; m++)
+                replacements[m] = new Dictionary<Material, Material>();
+
             foreach (var pair in materialPairs)
             {
-                if (pair.original == null || pair.toon == null)
-                    continue;
-                toToon[pair.original] = pair.toon;
-                toOriginal[pair.toon] = pair.original;
+                for (int target = 0; target < ModeCount; target++)
+                {
+                    Material targetMaterial = pair.Get(target);
+                    if (targetMaterial == null)
+                        continue;
+
+                    modeAvailable[target] = true;
+                    for (int source = 0; source < ModeCount; source++)
+                    {
+                        Material sourceMaterial = pair.Get(source);
+                        if (sourceMaterial != null)
+                            replacements[target][sourceMaterial] = targetMaterial;
+                    }
+                }
             }
 
             if (orbitCamera != null && target != null)
@@ -74,8 +96,8 @@ namespace WaterWar.Client.LookDev
             if (skyMaterial != null)
                 skyInstance = new Material(skyMaterial);
 
-            toon = !startToon;
-            SetToon(startToon);
+            int initialMode = startMode >= 0 ? startMode : (startToon ? 1 : 0);
+            SetMode(initialMode);
             SetMood(0);
         }
 
@@ -87,7 +109,8 @@ namespace WaterWar.Client.LookDev
                 if (kb.digit1Key.wasPressedThisFrame) SetMood(0);
                 if (kb.digit2Key.wasPressedThisFrame) SetMood(1);
                 if (kb.digit3Key.wasPressedThisFrame) SetMood(2);
-                if (kb.tKey.wasPressedThisFrame) SetToon(!toon);
+                if (kb.digit4Key.wasPressedThisFrame) SetMood(3);
+                if (kb.tKey.wasPressedThisFrame) CycleMode();
                 if (kb.hKey.wasPressedThisFrame) showLegend = !showLegend;
                 if (kb.pKey.wasPressedThisFrame || kb.f12Key.wasPressedThisFrame) TakeScreenshot();
 
@@ -137,13 +160,26 @@ namespace WaterWar.Client.LookDev
             moods[index].Apply(sun, volume, skyInstance);
         }
 
-        void SetToon(bool value)
+        void CycleMode()
         {
-            if (toon == value)
+            for (int step = 1; step <= ModeCount; step++)
+            {
+                int candidate = (mode + step) % ModeCount;
+                if (modeAvailable[candidate])
+                {
+                    SetMode(candidate);
+                    return;
+                }
+            }
+        }
+
+        void SetMode(int value)
+        {
+            if (value < 0 || value >= ModeCount)
                 return;
 
-            toon = value;
-            var map = toon ? toToon : toOriginal;
+            mode = value;
+            var map = replacements[mode];
             var shared = new List<Material>();
             var renderers = new List<Renderer>();
             foreach (var root in gameObject.scene.GetRootGameObjects())
@@ -189,7 +225,7 @@ namespace WaterWar.Client.LookDev
             string folder = Path.Combine(Application.persistentDataPath, ScreenshotFolderName);
             Directory.CreateDirectory(folder);
             string moodName = SanitizeFileName(moods != null && moodIndex < moods.Length && moods[moodIndex] != null ? moods[moodIndex].displayName : "mood");
-            string file = $"{DateTime.Now:yyyyMMdd_HHmmss_fff}_{moodName}_{(toon ? "toon" : "orig")}.png";
+            string file = $"{DateTime.Now:yyyyMMdd_HHmmss_fff}_{moodName}_{ModeNames[Mathf.Max(mode, 0)].ToLowerInvariant()}.png";
             string path = Path.Combine(folder, file);
             ScreenCapture.CaptureScreenshot(path, 2);
             lastShot = path;
@@ -213,10 +249,17 @@ namespace WaterWar.Client.LookDev
                 return;
 
             string mood = moods != null && moodIndex < moods.Length && moods[moodIndex] != null ? moods[moodIndex].displayName : "-";
+            var moodKeys = new System.Text.StringBuilder();
+            for (int i = 0; moods != null && i < moods.Length; i++)
+            {
+                if (moods[i] != null)
+                    moodKeys.Append(moodKeys.Length > 0 ? ", " : "").Append(i + 1).Append(' ').Append(moods[i].displayName);
+            }
+
             string text =
                 "LookDev\n" +
-                $"Mood: {mood}   (1 Noon, 2 Afternoon, 3 Overcast)\n" +
-                $"Materials: {(toon ? "Toon" : "Original")}   (T)\n" +
+                $"Mood: {mood}   ({moodKeys})\n" +
+                $"Materials: {ModeNames[Mathf.Max(mode, 0)]}   (T cycles)\n" +
                 "Orbit: drag / arrows   Zoom: scroll\n" +
                 "Screenshot: P or F12   Legend: H" +
                 (lastShot.Length > 0 ? "\nSaved: " + lastShot : "");
