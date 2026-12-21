@@ -19,7 +19,7 @@ namespace WaterWar.Gameplay.Player
         readonly ButtonPressLatch jumpLatch = new ButtonPressLatch();
         readonly ButtonPressLatch fireLatch = new ButtonPressLatch();
         readonly FireGate fireGate = new FireGate();
-        InputAction move, sprint, aim, jump, attack;
+        InputAction move, sprint, aim, jump, attack, interact;
 
         public Transform CameraTransform
         {
@@ -29,6 +29,12 @@ namespace WaterWar.Gameplay.Player
 
         /// <summary>Nişan tuşu şu an basılı mı. Salt okunur; kamera zoom'u için (action'ı okuyucu yönetir).</summary>
         public bool IsAiming => aim != null && aim.IsPressed();
+
+        /// <summary>
+        /// Etkileşim tuşu (E) şu an basılı mı. Salt okunur, latch'siz; WeaponInput'a girmez (ağ yapısı değişmesin).
+        /// Doldurma gibi "basılı tut" eylemleri için; tick başına bir kez oku.
+        /// </summary>
+        public bool InteractHeld => interact != null && interact.IsPressed();
 
         void Reset()
         {
@@ -50,11 +56,13 @@ namespace WaterWar.Gameplay.Player
             aim = Find("Player/Aim");
             jump = Find("Player/Jump");
             attack = Find("Player/Attack");
+            interact = Find("Player/Interact");
             move?.Enable();
             sprint?.Enable();
             aim?.Enable();
             jump?.Enable();
             attack?.Enable();
+            interact?.Enable();
         }
 
         void OnDisable()
@@ -64,6 +72,7 @@ namespace WaterWar.Gameplay.Player
             aim?.Disable();
             jump?.Disable();
             attack?.Disable();
+            interact?.Disable();
             jumpLatch.Clear();
             fireLatch.Clear();
             fireGate.Reset();
