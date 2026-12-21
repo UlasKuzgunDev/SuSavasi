@@ -26,6 +26,9 @@ namespace WaterWar.Tests.Networking.PlayMode
         public NetworkManager Manager { get; private set; }
         public ushort Port { get; private set; }
 
+        /// <summary>Server projectile system on the manager object, as NetSpikeBootstrap adds it in the game.</summary>
+        public WaterWar.Networking.ServerProjectileSystem Projectiles { get; private set; }
+
         /// <summary>Players spawned by the PlayerSpawner, in spawn order. Empty when no player prefab was given.</summary>
         public List<NetworkObject> SpawnedPlayers { get; } = new List<NetworkObject>();
 
@@ -81,6 +84,7 @@ namespace WaterWar.Tests.Networking.PlayMode
             manager.SpawnablePrefabs = spawnablePrefabs;
 
             // Added after NetworkManager so its Awake finds the manager already initialized.
+            Projectiles = _root.AddComponent<WaterWar.Networking.ServerProjectileSystem>();
             if (playerPrefab != null)
             {
                 PlayerSpawner spawner = _root.AddComponent<PlayerSpawner>();

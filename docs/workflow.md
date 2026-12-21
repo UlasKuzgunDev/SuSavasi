@@ -73,7 +73,7 @@ Repo public; içine giren her şeyi, sonradan silinse bile git geçmişinde herk
 
 ### Sunucu ve client derlemesi (netcode test)
 - Editörde `WaterWar → Networking → Build Linux Server` / `Build Linux Client`, ya da batchmode'da `-executeMethod WaterWar.Networking.Editor.NetBuild.BuildLinuxServer` (veya `BuildLinuxClient`). Çıktı `Builds/LinuxServer/`, `Builds/LinuxClient/` (gitignore'da); `-buildPath <klasör>` ile değiştirilebilir. Mono ile derlenir.
-- Lokal test: `Builds/LinuxServer/NetSpikeServer.x86_64 -batchmode -nographics` ve iki ayrı terminalde `Builds/LinuxClient/NetSpikeClient.x86_64 -client -address 127.0.0.1`. Ek argümanlar: `-port <n>`, `-simlatency` (150 ms + %2 kayıp), `-netdebug` (saniyede bir oyuncu konumları).
+- Lokal test: `Builds/LinuxServer/NetSpikeServer.x86_64 -batchmode -nographics` ve iki ayrı terminalde `Builds/LinuxClient/NetSpikeClient.x86_64 -client -address 127.0.0.1`. Ek argümanlar: `-port <n>`, `-simlatency` (150 ms + %2 kayıp), `-netdebug` (saniyede bir oyuncu konumları, su/atış sayısı/bekleme süresi ve her mermi isabeti), `-fulltank` (sadece sunucuya verilir: oyuncular dolu haznelerle doğar; elle mermi denemesi içindir, varsayılan kapalıdır ve sunucunun kendi komut satırından başka hiçbir yerden etkilenmez).
 - Her derleme Unity'nin bazı ayar dosyalarını yeniden yazar; commit'lemeden önce geri alın (ekip kararı bekliyor, bkz. `docs/roadmap.md` → Açık konular):
   ```bash
   git restore Game/Assets/Settings Game/ProjectSettings && rm -rf Game/ProjectSettings/Packages
