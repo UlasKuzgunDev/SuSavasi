@@ -14,7 +14,7 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 
 ---
 
-### #24 — Taş, depo ve depodan doldurma: başlangıç değerleri (M1)
+### #25 — Taş, depo ve depodan doldurma: başlangıç değerleri (M1)
 - Tarih: 2026-12-21
 - Durum: Kabul edildi
 - Bağlam: G4 (taş ve depo mantığı) başlıyor. GDD taşın depoya su doldurduğunu, depoda etkileşim tuşu basılı tutulunca tüpün dolduğunu ve taşın suyla kırıldığını söylüyor ama sayıları ve bazı kuralları (depo başta dolu mu, taş iyileşir mi, kendi taşına hasar, yakınlık, yeniden doğunca durum) vermiyordu. Süleyman sayıların kafasında canlanmadığını, Unity'de deneyerek ayarlanacağını söyledi; şimdilik önerilen değerler kullanılıyor.
@@ -30,6 +30,24 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 - Sonuçları: G4 saf mantık olarak yazılır (taş, depo, doldurma, yeniden doğma süresi) ve test sahnesinde denenir; ağa bağlama N3'te yapılır. Etkileşim tuşu GDD'ye yazıldı. Sayılar deneme yanılmayla değişecek; değişince bu kayda not düşülür.
 
 ---
+
+### #24 — Hareket ve atış hız sınırları, sunucunun tick başına bir girdi işlemesine dayanır; Fish-Net'in `DropExcessiveReplicates` ayarı açık kalır
+- Tarih: 2026-12-21
+- Durum: Kabul edildi
+- Bağlam: N2a'da (`feature/net-weapon-input`) ateş girdisi ağa eklendi. Sunucu her girdi için hareketi (`Step`) ve `WeaponMath.TryFire`'ı bir kez çalıştırıyor. Atış aralığı ve yürüme hızı "girdi başına" uygulandığı için, sunucu bir tick'te birden fazla girdi işlerse hileli bir client fazla paket göndererek daha hızlı ateş edebilir ya da daha hızlı koşabilir. Fish-Net'te bunu `PredictionManager`'daki `DropExcessiveReplicates` ayarı belirliyor. Ayar açıkken (varsayılan) sunucu fazla gelen girdileri atar. Kapalıyken 3 saniyeye kadar girdi biriktirir ve kuyruğu boşaltmak için tick başına birden fazla girdi işler. Fish-Net'in kendi açıklaması da bunun hız hilesine yol açabileceğini söylüyor. `code-reviewer` N2a incelemesinde bu bağımlılığı Fish-Net kaynağından doğruladı.
+- Karar:
+  - Atış aralığı ve hareket hızı ayrıca saniye başına sayılmaz. Sınırı "sunucu tick başına en fazla bir girdi işler" garantisi sağlar.
+  - `DropExcessiveReplicates` açık kalır. Bu ayar Fish-Net'te `internal` olduğu için oyun kodu çalışma anında okuyamıyor. Bunun yerine `WeaponNetTests.PredictionManager_DropsExcessiveReplicates` PlayMode testi ayarı reflection ile okur. Ayar kapanırsa ya da Fish-Net alanın adını değiştirirse test kalır.
+  - Ağ yöneticisi kodla ve varsayılan ayarlarla kuruluyor; Inspector'dan kazara kapatılamıyor. `PredictionManager`'ı sahneye ya da prefab'a koyan biri bu ayara dokunmamalı.
+- Alternatifler:
+  - Sunucuda oyuncu başına saniyelik girdi sayacı tutmak: Fish-Net'in zaten yaptığı işi tekrarlar. Gecikme dalgalanmasında meşru oyuncuyu da cezalandırabilir. Şimdilik gerekmiyor; reddedildi.
+  - Atış aralığını tick yerine sunucu saatiyle ölçmek: #17 ve #18'deki tick tabanlı, replay'de tekrarlanabilir tasarımı bozar; reddedildi.
+  - Ayarı kapatıp bütün girdileri işlemek: Kötü bağlantıda girdi kaybını azaltır ama hız hilesine kapı açar. Sunucu otoriter kuralına aykırı; reddedildi.
+- Sonuçları:
+  - Kötü bağlantıda bazı girdiler atılabilir. Client kısa süre senkron dışı kalır, reconcile ile düzelir. M1 playtest'inde `-simlatency` ile gözlenir.
+  - Fish-Net sürümü yükseltilirken bu test özellikle kontrol edilir. Alan adı değişirse test bilerek kalır; varsayım yeniden doğrulanmadan test sadece güncellenmez.
+  - Yeni "girdi başına" mantıklar da (N2b mermi, G4 doldurma) aynı garantiye dayanır, ek sınır yazılmaz.
+  - PlayMode testleri henüz CI'da değil (#19). Bu yüzden bu koruma şimdilik sadece yerel test çalıştırmalarında görülüyor.
 
 ### #23 — İsabet can götürür ve ıslatır; ıslaklık üç hastalık evresine yol açar, hastalık tek başına öldürmez
 - Tarih: 2026-12-19
