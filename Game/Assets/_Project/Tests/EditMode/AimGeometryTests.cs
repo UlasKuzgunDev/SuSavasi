@@ -241,5 +241,72 @@ namespace WaterWar.Tests.EditMode
             float t = Vector3.Dot(aimPoint - p.Position, p.Velocity.normalized);
             Assert.AreEqual(0f, Vector3.Distance(p.Position + p.Velocity.normalized * t, aimPoint), 1e-3f);
         }
+
+        [Test]
+        public void TryMuzzleSweep_StartIsOnVerticalAxisAtMuzzleHeight()
+        {
+            var root = new Vector3(3f, 2f, -4f);
+            Assert.IsTrue(AimGeometry.TryMuzzleSweep(root, 77f, false, W, out var from, out _));
+            AssertVector(new Vector3(3f, 2f + W.MuzzleOffset.y, -4f), from);
+            Assert.IsTrue(AimGeometry.TryMuzzleSweep(root, 77f, true, W, out from, out _));
+            AssertVector(new Vector3(3f, 2f + W.AimMuzzleOffset.y, -4f), from);
+        }
+
+        [TestCase(0f, false)]
+        [TestCase(33f, true)]
+        [TestCase(-90f, false)]
+        [TestCase(-450f, true)]
+        [TestCase(725f, false)]
+        [TestCase(360f, true)]
+        public void TryMuzzleSweep_EndEqualsProjectileSpawn(float yaw, bool aiming)
+        {
+            var root = new Vector3(1f, 0.5f, 2f);
+            Assert.IsTrue(AimGeometry.TryMuzzleSweep(root, yaw, aiming, W, out _, out var to));
+            Assert.IsTrue(AimGeometry.TryBuildProjectile(root, yaw, 0f, aiming, float.NaN, G, W, 1, 0, 0u, out var p));
+            AssertVector(p.Position, to);
+        }
+
+        [TestCase(0f, false)]
+        [TestCase(123f, false)]
+        [TestCase(-200f, true)]
+        public void TryMuzzleSweep_SameHeight_HorizontalLengthIsMuzzleOffset(float yaw, bool aiming)
+        {
+            var offset = aiming ? W.AimMuzzleOffset : W.MuzzleOffset;
+            AimGeometry.TryMuzzleSweep(Vector3.zero, yaw, aiming, W, out var from, out var to);
+            Assert.AreEqual(from.y, to.y, 1e-5f);
+            Assert.AreEqual(new Vector2(offset.x, offset.z).magnitude, new Vector2(to.x - from.x, to.z - from.z).magnitude, 1e-4f);
+        }
+
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void TryMuzzleSweep_InvalidYaw_ReturnsFalse_LikeTryBuildProjectile(float yaw)
+        {
+            Assert.IsFalse(AimGeometry.TryMuzzleSweep(Vector3.one, yaw, false, W, out _, out _));
+            Assert.IsFalse(AimGeometry.TryBuildProjectile(Vector3.one, yaw, 0f, false, float.NaN, G, W, 1, 0, 0u, out _));
+        }
+
+        [Test]
+        public void TryMuzzleSweep_BrokenSettings_EndEqualsProjectileSpawn()
+        {
+            var w = W;
+            w.MuzzleOffset = new Vector3(float.NaN, -1f, float.PositiveInfinity);
+            w.AimMuzzleOffset = new Vector3(0.1f, float.NaN, 0.2f);
+            foreach (bool aiming in new[] { false, true })
+            {
+                Assert.IsTrue(AimGeometry.TryMuzzleSweep(Vector3.one, 45f, aiming, w, out var from, out var to));
+                Assert.IsTrue(AimGeometry.TryBuildProjectile(Vector3.one, 45f, 0f, aiming, float.NaN, G, w, 1, 0, 0u, out var p));
+                AssertVector(p.Position, to);
+                Assert.IsFalse(float.IsNaN(from.y) || float.IsInfinity(from.y));
+            }
+        }
+
+        [Test]
+        public void TryMuzzleSweep_ZeroHorizontalOffset_FromEqualsTo()
+        {
+            var w = W;
+            w.MuzzleOffset = new Vector3(0f, 1f, 0f);
+            AimGeometry.TryMuzzleSweep(new Vector3(2f, 0f, 3f), 80f, false, w, out var from, out var to);
+            AssertVector(from, to);
+        }
     }
 }
