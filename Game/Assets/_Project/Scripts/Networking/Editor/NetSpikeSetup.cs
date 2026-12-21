@@ -14,6 +14,7 @@ using UnityEngine.SceneManagement;
 using Unity.Cinemachine;
 using WaterWar.Gameplay.Movement;
 using WaterWar.Gameplay.Player;
+using WaterWar.Gameplay.Weapons;
 
 namespace WaterWar.Networking.Editor
 {
@@ -111,6 +112,16 @@ namespace WaterWar.Networking.Editor
                     Debug.LogWarning($"NetSpikeSetup: found {configGuids.Length} MovementConfig assets (expected 1); NetPlayer will use MovementSettings.Default.");
                 if (configGuids.Length == 1)
                     motorSo.FindProperty("_movementConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<MovementConfig>(AssetDatabase.GUIDToAssetPath(configGuids[0]));
+                string[] weaponGuids = AssetDatabase.FindAssets("t:WeaponConfig");
+                if (weaponGuids.Length != 1)
+                    Debug.LogWarning($"NetSpikeSetup: found {weaponGuids.Length} WeaponConfig assets (expected 1); NetPlayer will use WeaponSettings.Default.");
+                if (weaponGuids.Length == 1)
+                    motorSo.FindProperty("_weaponConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<WeaponConfig>(AssetDatabase.GUIDToAssetPath(weaponGuids[0]));
+                string[] geometryGuids = AssetDatabase.FindAssets("t:CameraGeometryConfig");
+                if (geometryGuids.Length != 1)
+                    Debug.LogWarning($"NetSpikeSetup: found {geometryGuids.Length} CameraGeometryConfig assets (expected 1); NetPlayer will use CameraGeometrySettings.Default.");
+                if (geometryGuids.Length == 1)
+                    motorSo.FindProperty("_geometryConfig").objectReferenceValue = AssetDatabase.LoadAssetAtPath<CameraGeometryConfig>(AssetDatabase.GUIDToAssetPath(geometryGuids[0]));
                 motorSo.ApplyModifiedPropertiesWithoutUndo();
 
                 SerializedObject nobSo = new(nob);

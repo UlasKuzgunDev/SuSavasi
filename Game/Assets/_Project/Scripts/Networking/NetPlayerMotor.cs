@@ -55,6 +55,10 @@ namespace WaterWar.Networking
         [SerializeField]
         private WeaponConfig _weaponConfig;
 
+        [Tooltip("Camera geometry for the server's aim ray. Falls back to CameraGeometrySettings.Default when empty. Never read from the network.")]
+        [SerializeField]
+        private CameraGeometryConfig _geometryConfig;
+
         [Tooltip("Team materials. A player gets TeamMaterials[OwnerId % Length] on its M_TeamColor slot, until a team system exists.")]
         [SerializeField]
         private Material[] _teamMaterials;
@@ -85,11 +89,13 @@ namespace WaterWar.Networking
             /// <summary>Server tick (TimeManager.LocalTick). Never use ReplicateData.GetTick(): on the server it is a client-written value (#18).</summary>
             public uint ServerTick;
             public int OwnerId;
+            /// <summary>Team of the shooter at the time of the shot (Solo mode: OwnerId).</summary>
+            public int TeamId;
             public FireResult Result;
             public bool Aim;
             /// <summary>Authoritative yaw after the movement step.</summary>
             public float Yaw;
-            /// <summary>Raw client value, only finite-checked by TryFire. Sanitize with AimGeometry.TrySanitizeAngles before use.</summary>
+            /// <summary>Raw client value, only finite-checked by TryFire. ServerProjectileSystem clamps it through AimGeometry.TrySanitizeAngles / TryBuildProjectile before use.</summary>
             public float Pitch;
             /// <summary>Authoritative position after the movement step.</summary>
             public Vector3 Position;
@@ -103,6 +109,29 @@ namespace WaterWar.Networking
 
         /// <summary>Weapon state of this copy. Meaningful only on the server (authoritative) and on the owner (predicted); spectator copies never update it.</summary>
         internal WeaponState CurrentWeaponState => _weaponState;
+
+        /// <summary>Team of this player. Server-owned; equals OwnerId until real teams exist (N4 replaces this one assignment).</summary>
+        internal int TeamId { get; private set; } = -1;
+
+        /// <summary>Weapon tuning of this player, sanitized. Read from the prefab config only, never from the network.</summary>
+        internal WeaponSettings WeaponSettings => WeaponSettings.Sanitize(_weaponConfig != null ? _weaponConfig.Settings : WeaponSettings.Default);
+
+        /// <summary>Camera geometry of this player for the server's aim ray. Read from the prefab config only, never from the network.</summary>
+        internal CameraGeometrySettings Geometry => CameraGeometrySettings.Sanitize(_geometryConfig != null ? _geometryConfig.Settings : CameraGeometrySettings.Default);
+
+        /// <summary>Set the team on the server. Ignored unless the server runs; no network path reaches it.</summary>
+        internal void SetTeamIdForTests(int teamId)
+        {
+            if (IsServerStarted)
+                TeamId = teamId;
+        }
+
+        /// <summary>Weapon state of a freshly spawned player: empty, or a full tank when the server was started with -fulltank.</summary>
+        internal static WeaponState StartingWeaponState(bool fullTank, in WeaponSettings settings)
+            => fullTank ? WeaponMath.AddWater(default, settings.Capacity, settings) : default;
+
+        /// <summary>Whether the process command line contains the flag. Pure, so it can be tested.</summary>
+        internal static bool HasFlag(string[] args, string flag) => args != null && System.Array.IndexOf(args, flag) >= 0;
 
         /// <summary>Give the server a known weapon state, for example a full tank. Ignored unless the server runs; no network path reaches it.</summary>
         internal void SetWeaponStateForTests(WeaponState state)
@@ -119,7 +148,12 @@ namespace WaterWar.Networking
         }
 
         // Log every player once per second when started with -netdebug.
-        private static readonly bool NetDebug = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-netdebug") >= 0;
+        internal static readonly bool NetDebug = HasFlag(System.Environment.GetCommandLineArgs(), "-netdebug");
+
+        // Manual testing only: spawn players with a full tank. Read from this process's own command line, so no client can set it.
+        private static readonly bool FullTank = HasFlag(System.Environment.GetCommandLineArgs(), "-fulltank");
+
+        private ServerProjectileSystem _projectileSystem;
         private float _nextDebugLog;
 
         private void Update()
@@ -137,7 +171,7 @@ namespace WaterWar.Networking
             Transform graphics = NetworkObject.GetGraphicalObject();
             Debug.Log($"[NetDebug] {(IsServerStarted ? "server" : "client")} owner {OwnerId} isOwner {IsOwner} root {transform.position} graphics {(graphics != null ? graphics.position.ToString() : "null")} " +
                 $"gfxActive {(graphics != null && graphics.gameObject.activeSelf)} rendererEnabled {(renderer != null && renderer.enabled)} cc {_characterController.enabled} visible {(renderer != null && renderer.isVisible)} " +
-                $"vel {_state.Velocity} yaw {_state.Yaw} grounded {_state.IsGrounded} materials [{string.Join(", ", System.Array.ConvertAll(GetComponentsInChildren<Renderer>(true), r => string.Join("/", System.Array.ConvertAll(r.sharedMaterials, m => m != null ? m.name : "null"))))}]");
+                $"vel {_state.Velocity} yaw {_state.Yaw} grounded {_state.IsGrounded} water {_weaponState.Water} shot {_weaponState.ShotIndex} cooldown {_weaponState.CooldownTicks} materials [{string.Join(", ", System.Array.ConvertAll(GetComponentsInChildren<Renderer>(true), r => string.Join("/", System.Array.ConvertAll(r.sharedMaterials, m => m != null ? m.name : "null"))))}]");
         }
 
         public override void OnStartServer()
@@ -147,7 +181,30 @@ namespace WaterWar.Networking
             if (TimeManager.TickRate != WeaponSettings.AssumedTickRate)
                 Debug.LogWarning($"[Net] Tick rate is {TimeManager.TickRate} Hz but weapon tick values assume {WeaponSettings.AssumedTickRate} Hz; recompute FireIntervalTicks and LifetimeTicks.");
 
+            TeamId = OwnerId;
+            if (FullTank)
+                _weaponState = StartingWeaponState(true, WeaponSettings);
+
+            _projectileSystem = NetworkManager.GetComponent<ServerProjectileSystem>();
+            ServerFired -= OnServerFired;
+            if (_projectileSystem != null)
+                ServerFired += OnServerFired;
+            else
+                Debug.LogWarning("[Net] No ServerProjectileSystem on the NetworkManager; shots create no projectiles.");
+
             Debug.Log($"[Net] Server spawned player, owner {OwnerId}; animator enabled: {animator != null && animator.enabled}, driver enabled: {driver != null && driver.enabled}");
+        }
+
+        public override void OnStopServer()
+        {
+            ServerFired -= OnServerFired;
+            _projectileSystem = null;
+        }
+
+        private void OnServerFired(ServerFireEvent fired)
+        {
+            if (_projectileSystem != null)
+                _projectileSystem.EnqueueShot(this, fired);
         }
 
         public override void OnStartClient()
@@ -314,6 +371,7 @@ namespace WaterWar.Networking
                     {
                         ServerTick = TimeManager.LocalTick,
                         OwnerId = OwnerId,
+                        TeamId = TeamId,
                         Result = fire,
                         Aim = input.Aim,
                         Yaw = next.Yaw,
