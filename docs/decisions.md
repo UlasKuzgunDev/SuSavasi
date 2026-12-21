@@ -14,6 +14,23 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 
 ---
 
+### #25 — Taş, depo ve depodan doldurma: başlangıç değerleri (M1)
+- Tarih: 2026-12-21
+- Durum: Kabul edildi
+- Bağlam: G4 (taş ve depo mantığı) başlıyor. GDD taşın depoya su doldurduğunu, depoda etkileşim tuşu basılı tutulunca tüpün dolduğunu ve taşın suyla kırıldığını söylüyor ama sayıları ve bazı kuralları (depo başta dolu mu, taş iyileşir mi, kendi taşına hasar, yakınlık, yeniden doğunca durum) vermiyordu. Süleyman sayıların kafasında canlanmadığını, Unity'de deneyerek ayarlanacağını söyledi; şimdilik önerilen değerler kullanılıyor.
+- Karar:
+  - Depo 6000 birim su tutar (5 tam tüp). Maç başında doludur.
+  - Taş, kırılmadıkça depoya saniyede 100 birim su ekler; depo doluysa fazlası kaybolur.
+  - Doldurma: oyuncu kendi deposuna 2 m yakınken **E** (Input System `Interact`) basılı tuttukça tüpüne su akar; hız silahın doldurma hızıdır (boş tüp ~3 sn). Depoda ne kadar varsa o kadar alınır. Birden fazla oyuncu aynı depodan aynı anda doldurabilir. Deneme sahnesindeki geçici R tuşu kalkar.
+  - Taşın canı 600'dür. Rakibin her su tabancası isabeti taşa 2 hasar verir (değer silah ayarında; ıslaklık uygulanmaz). Kendi takımının suyu kendi taşına hasar vermez. Taş kendini iyileştirmez.
+  - Taşın canı 0 olunca kırılır: depoya artık su eklenmez, depoda kalan su kullanılabilir, o takım yeniden doğamaz (#21: herkese duyuru sesi ve HUD uyarısı).
+  - Yeniden doğan oyuncunun canı 100, ıslaklığı 0'dır; tüpündeki su ölmeden önceki kadardır. Bekleme süresi GDD'deki formüldür (5 sn + her 5 dakikada +3 sn, en fazla 20 sn).
+  - Bütün değerler ayar dosyasındadır (ScriptableObject); deneme sahnesinde ve M1 playtest'inde ayarlanır.
+- Alternatifler: Depo maç başında boş (ilk çatışmaya kadar bekleme olur, açılışı yavaşlatır; reddedildi); taşın yavaşça kendini iyileştirmesi (savunmayı ve baskını anlamsızlaştırabilir, M1'de gerek yok; playtest'ten sonra düşünülebilir); rakip depodan su çalma (GDD'de M2; G4'te yok, ama doldurma kodu takım kontrolüyle yazılır ki M2'de açılabilsin).
+- Sonuçları: G4 saf mantık olarak yazılır (taş, depo, doldurma, yeniden doğma süresi) ve test sahnesinde denenir; ağa bağlama N3'te yapılır. Etkileşim tuşu GDD'ye yazıldı. Sayılar deneme yanılmayla değişecek; değişince bu kayda not düşülür.
+
+---
+
 ### #24 — Hareket ve atış hız sınırları, sunucunun tick başına bir girdi işlemesine dayanır; Fish-Net'in `DropExcessiveReplicates` ayarı açık kalır
 - Tarih: 2026-12-21
 - Durum: Kabul edildi

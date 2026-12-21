@@ -31,7 +31,7 @@ Su tabancası, su balonu gibi su tabanlı silahlarla insanların hayatta kalmaya
 - Süre: en az ~15, en fazla 30 dakika.
 - Her takımın base'inde bir **taş** ve bir **depo** vardır. Taş, depoya sürekli su doldurur.
 - **Kazanma koşulu:** Hayatta kalan son takım kazanır.
-- **Yeniden doğma:** Taşı sağlam olan takımın oyuncusu, bekleme süresi bitince kendi base'inde yeniden doğar. Taşı kırılan takım yeniden doğamaz.
+- **Yeniden doğma:** Taşı sağlam olan takımın oyuncusu, bekleme süresi bitince kendi base'inde yeniden doğar. Taşı kırılan takım yeniden doğamaz. Yeniden doğan oyuncunun canı tam, ıslaklığı sıfırdır.
 - **Bekleme süresi** (başlangıç değeri, ayar dosyasından değiştirilir): `5 sn + her 5 dakikada +3 sn`, en fazla 20 sn.
 - **Taş kırılınca:** Depoya su eklenmez; depoda kalan suyla idare edilir, sonra haritadan su toplanır.
   - Haritadaki herkes taş kırılma sesini duyar (2D ses, mesafeden bağımsız) ve aynı anda ekranda "[Takım] takımının taşı kırıldı" uyarısı görür. Ayrı bir uyarı sesi yoktur.
@@ -58,13 +58,15 @@ Su tabancası, su balonu gibi su tabanlı silahlarla insanların hayatta kalmaya
 - **Can dolması:** Sadece sağlıklıyken ve bir süre (4 sn) vurulmayınca can yavaşça dolar (saniyede 5).
 - Evre sayısı, isimleri, eşikler, süreler ve hasar değerleri ayar dosyasında durur; playtest'te değiştirilir.
 
-## Taş hasarı
-- Taşa suyla hasar verilir; taşın bir canı vardır.
+## Taş ve depo
+- Taşa suyla hasar verilir; taşın bir canı vardır (M1 başlangıç değeri: 600; su tabancası isabeti 2). Kendi takımının suyu kendi taşına hasar vermez. Taş kendini iyileştirmez.
+- Taş, kırılmadıkça depoya sürekli su ekler (M1: saniyede 100 birim). Depo 6000 birim tutar (5 tam tüp) ve maç başında doludur.
+- Değerler ayar dosyasında durur; deneme sahnesinde ve playtest'te ayarlanır (#25).
 
 ## Su
 - Su bir sayıdır (depoda X birim, oyuncunun sırtındaki tüpte Y birim); gerçek sıvı simülasyonu yoktur, görüntü efektlerle verilir.
 - **Tüp:** Oyuncunun suyu sırtındaki tüpte durur; tüp bir hortumla silaha bağlıdır (#22). Tabancanın üstündeki mavi hazne süstür, su tutmaz.
-- **Doldurma:** Bir depoda etkileşim tuşu basılı tutulunca sırttaki tüpe su dolar. Su sadece tüpe eklenir.
+- **Doldurma:** Depoya yakınken (M1: 2 m) etkileşim tuşu **E** basılı tutulunca sırttaki tüpe su dolar; depoda ne kadar varsa o kadar alınır. Su sadece tüpe eklenir.
 - **Su çalma:** Aynı mekanik rakip takımın deposunda da çalışır.
 - Haritada base'ler dışında da su kaynakları bulunur.
 - **Sıcak ve soğuk su** (açık soru, değişebilir):
