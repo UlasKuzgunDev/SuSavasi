@@ -29,6 +29,9 @@ namespace WaterWar.Networking
             if (_networkManager == null)
                 _networkManager = InstanceFinder.NetworkManager;
 
+            if (_networkManager.GetComponent<ServerProjectileSystem>() == null)
+                _networkManager.gameObject.AddComponent<ServerProjectileSystem>();
+
             // Own startup here; Fish-Net's headless auto-start would ignore -client and -port.
             ServerManager serverManager = _networkManager.GetComponent<ServerManager>();
             if (serverManager != null)

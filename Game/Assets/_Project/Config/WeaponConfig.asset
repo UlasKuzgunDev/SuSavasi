@@ -23,6 +23,9 @@ MonoBehaviour:
     HipSpreadDegrees: 2.5
     AimSpreadDegrees: 0
     WaterPerProjectile: 40
+    DamagePerHit: 2
+    WetnessPerHit: 4
+    StoneDamagePerHit: 2
     MuzzleOffset: {x: 0.18, y: 0.97, z: 0.56}
     AimMuzzleOffset: {x: 0.14, y: 1.11, z: 0.64}
     AimConvergenceDistance: 50

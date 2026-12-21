@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using WaterWar.Gameplay.Base;
+using WaterWar.Gameplay.Player;
 using WaterWar.Gameplay.Weapons;
 
 namespace WaterWar.Client
@@ -45,11 +47,12 @@ namespace WaterWar.Client
         readonly RaycastHit[] hitBuffer = new RaycastHit[RaycastBufferSize];
 
         LocalPlayerMotor motor;
+        PlayerInputReader inputReader;
+        TestStoneDepot[] testBases = System.Array.Empty<TestStoneDepot>();
         WeaponSettings settings;
         CameraGeometrySettings geometry;
         WeaponState state;
         FireResult lastResult;
-        bool refillHeld;
 
         // Hata ayıklama: hesaplanan kamera ışını ile gerçek kamera farkı.
         Ray debugRay;
@@ -66,6 +69,7 @@ namespace WaterWar.Client
         void Awake()
         {
             motor = GetComponent<LocalPlayerMotor>();
+            inputReader = GetComponent<PlayerInputReader>();
             if (pistolVisual == null)
                 pistolVisual = GetComponentInChildren<PistolVisual>(true);
             settings = WeaponSettings.Sanitize(weaponConfig != null ? weaponConfig.Settings : WeaponSettings.Default);
@@ -75,6 +79,8 @@ namespace WaterWar.Client
         }
 
         void OnEnable() => motor.Ticked += OnTick;
+
+        void Start() => testBases = FindObjectsByType<TestStoneDepot>();
 
         void OnDisable()
         {
@@ -88,20 +94,20 @@ namespace WaterWar.Client
         void Update()
         {
             var keyboard = Keyboard.current;
-            // GEÇİCİ: R = depodan doldurma yerine geçer (hız: WeaponSettings.RefillPerTick).
-            refillHeld = keyboard != null && keyboard.rKey.isPressed;
             if (keyboard != null && keyboard.backspaceKey.wasPressedThisFrame)
             {
                 state = default;
-                foreach (var dummy in FindObjectsByType<TargetDummy>(FindObjectsSortMode.None))
+                foreach (var dummy in FindObjectsByType<TargetDummy>())
                     dummy.ResetCounters();
+                foreach (var testBase in testBases)
+                    testBase.ResetBase();
             }
         }
 
         void OnTick()
         {
-            if (refillHeld)
-                state = WeaponMath.Refill(state, settings);
+            if (inputReader != null && inputReader.InteractHeld)
+                RefillFromDepots();
 
             StepProjectiles();
 
@@ -115,6 +121,15 @@ namespace WaterWar.Client
             UpdateDebugComparison(movement.Yaw, weapon.Pitch, movement.Aim);
             logicMuzzle = AimGeometry.MuzzlePosition(transform.position, movement.Yaw, movement.Aim, settings);
             hasLogicMuzzle = true;
+        }
+
+        // Etkileşim tuşu basılıyken menzildeki kendi takımının test deposundan doldur (G4, #25).
+        // Tick başına en fazla bir depodan doldur (#24: tick başına tek girdi). Sunucu da N3'te tek bir depo seçmeli.
+        void RefillFromDepots()
+        {
+            foreach (var testBase in testBases)
+                if (testBase.TryRefill(ref state, settings, teamId, transform.position) > 0)
+                    break;
         }
 
         /// <summary>Görsel tabanca namlusu ile mantık namlusu arasındaki mesafe (m); görsel yoksa ya da henüz tick olmadıysa NaN.</summary>
@@ -154,7 +169,13 @@ namespace WaterWar.Client
                 {
                     var dummy = hit.collider.GetComponentInParent<TargetDummy>();
                     if (dummy != null)
+                    {
                         dummy.ReceiveWater(next.Water);
+                        dummy.ApplyHit(next.TeamId);
+                    }
+                    var testBase = hit.collider.GetComponentInParent<TestStoneDepot>();
+                    if (testBase != null)
+                        testBase.ApplyHit(next.TeamId);
                     if (splashFxPrefab != null)
                         Instantiate(splashFxPrefab, hit.point, Quaternion.LookRotation(hit.normal));
                     // İsabette damlalar sönsün diye gecikmeli yok et.
@@ -194,6 +215,9 @@ namespace WaterWar.Client
                     continue;
                 var dummy = hit.collider.GetComponentInParent<TargetDummy>();
                 if (dummy != null && dummy.TeamId == projectile.TeamId)
+                    continue;
+                var testBase = hit.collider.GetComponentInParent<TestStoneDepot>();
+                if (testBase != null && testBase.TeamId == projectile.TeamId)
                     continue;
                 if (hit.distance < nearest)
                 {
@@ -289,7 +313,7 @@ namespace WaterWar.Client
             GUI.Label(new Rect(16f, 16f, 700f, 120f),
                 $"Water {state.Water}/{settings.Capacity}   Cooldown {state.CooldownTicks}   Shots {state.ShotIndex}\n" +
                 $"Last: {lastResult.Outcome}   Projectiles {live.Count}\n" +
-                "LMB fire (hold), RMB aim, R refill (TEMPORARY), Backspace reset",
+                "LMB fire (hold), RMB aim, hold E near own depot to refill, Backspace reset",
                 style);
             GUI.Label(new Rect(16f, Screen.height - 76f, 800f, 60f),
                 $"Camera ray vs real camera: position {debugPositionError:F3} m, direction {debugAngleError:F2} deg (magenta gizmo)" +

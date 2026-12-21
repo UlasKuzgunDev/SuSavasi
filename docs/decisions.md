@@ -14,6 +14,81 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 
 ---
 
+### #26 — Mermi doğarken gövdeden namluya tarama yapılır; kural çevrimdışı atıcı ve sunucu için ortaktır
+- Tarih: 2026-12-21
+- Durum: Kabul edildi
+- Bağlam: Mermi namludan doğuyor. Namlu, karakterin dikey ekseninden yaklaşık 0,6 m (nişanda 0,65 m) uzakta. Uçuştaki tarama merminin doğduğu tick'te başlamıyor; ilk taranan parça, namludan ilk adımın sonuna kadar. Bu yüzden iki sorun çıkıyordu. Rakip yaklaşık 1 m'den yakınsa namlu rakibin kapsülünün içinde kalıyor ve mermi rakibi vurmadan arkasına gidiyor (raycast, başladığı noktayı içeren collider'ı raporlamaz). Duvara yapışıkken ateş edilince namlu duvarın içine ya da arkasına düşüyor ve mermi duvarın öbür tarafında doğuyor. İki sorun hem Süleyman'ın çevrimdışı atıcısında (`LocalWeaponShooter`) hem de N2b'deki sunucu kodunda (`ServerProjectileSystem`) vardı. N2b incelemesinde fark edildi; Ulaş öneriyi getirdi, Süleyman ortak fonksiyonla ve filtre kuralıyla genişletti.
+- Karar:
+  - **Çizgi:** Mermi doğmadan önce karakterin dikey ekseninde, namlu yüksekliğindeki noktadan namluya kadar bir çizgi taranır. Başlangıç noktası `rootPos + yukarı * namlu ofsetinin yüksekliği`, bitiş noktası namlu konumu (`AimGeometry.MuzzlePosition`). Normal ve nişan halinde ilgili namlu ofseti kullanılır. Kamera kullanılmaz; kameranın duvarın öbür tarafında olması taramayı etkilemez.
+  - **Ortak fonksiyon:** Çizgiyi `Gameplay/Weapons`'taki (`AimGeometry`) tek bir saf fonksiyon hesaplar. Bu fonksiyon fizik çağrısı yapmaz, sadece başlangıç ve bitiş noktalarını verir; Gameplay'de fizik çağrısı olmaması kuralı ve EditMode testleri korunur. Raycast'i ve filtreyi çağıran taraf yapar: çevrimdışında `LocalWeaponShooter` (`TargetDummy`), sunucuda `ServerProjectileSystem` (`NetPlayerMotor`).
+  - **Filtre kuralı (iki taraf aynen uygular):**
+    - Ateş eden ve takım arkadaşları yok sayılır; tarama onların içinden geçer.
+    - Rakibe değerse isabet olur. Mermi doğmaz; taşıdığı su rakibe gider, isabet olayı normal isabetle aynı bilgileri taşır.
+    - Duvara, zemine ya da başka bir dünya nesnesine değerse mermi orada biter; dünya isabeti olarak bildirilir.
+    - Birden fazla şeye değerse ilk çarpan, yani başlangıca en yakın olan kazanır.
+    - Hiçbir şeye değmezse mermi namludan normal şekilde doğar.
+    - Bu kural uçuştaki taramanın kuralıyla aynıdır. İleride uçuştaki taramaya yeni bir hedef türü eklenirse (ör. taş, #25) gövde taraması da aynı şekilde davranır.
+  - **İş bölümü:** Ortak fonksiyonu ve çevrimdışı atıcıdaki kullanımını Süleyman, G4 merge edildikten sonra ayrı bir branch'te (`feature/gameplay-muzzle-sweep`) yazar ve imzayı Ulaş'a gösterir. Sunucu tarafını Ulaş ayrı ve küçük bir netcode işi olarak bağlar.
+- Alternatifler:
+  - Hiçbir şey yapmamak: su tabancası savaşında yakın mesafe sık yaşanır, rakibin içinden geçen mermi oyuncuya hata gibi görünür; reddedildi.
+  - Namluyu gövdeye yaklaştırmak: tabanca modeli ve nişan pozu (G2b) bozulur, duvar sorunu çözülmez; reddedildi.
+  - Namluda küre çakışma kontrolü (`OverlapSphere`): rakibin içindeki namluyu yakalar ama duvarın arkasına düşen namluyu yakalamaz; reddedildi.
+  - Kameradan namluya tarama: kamera duvarın öbür tarafında olabilir ve sunucuda gerçek bir kamera yok; reddedildi.
+  - Raycast'i ortak fonksiyonun içinde yapmak: Gameplay'e fizik bağımlılığı getirir ve iki tarafın farklı hedef türleri (`TargetDummy`, `NetPlayerMotor`) için ortak bir arayüz gerektirir; reddedildi. Kural bu kayıtta tek yerde tanımlı.
+- Sonuçları:
+  - Bir atış artık doğduğu tick'te isabet edebilir. N2c'deki görseller bunu desteklemeli: uçuş görseli olmadan namlu efekti ve sıçrama.
+  - Sunucu tarafı ve çevrimdışı atıcı aynı fonksiyonu çağırdığı için birinin davranışı değişirse öteki de değişir. İmza değişecekse Süleyman ve Ulaş birlikte karar verir.
+  - Fonksiyon gelene kadar iki tarafta da yakın atış boşluğu sürüyor; M1 playtest'inden önce kapanmalı.
+
+### #25 — Taş, depo ve depodan doldurma: başlangıç değerleri (M1)
+- Tarih: 2026-12-21
+- Durum: Kabul edildi
+- Bağlam: G4 (taş ve depo mantığı) başlıyor. GDD taşın depoya su doldurduğunu, depoda etkileşim tuşu basılı tutulunca tüpün dolduğunu ve taşın suyla kırıldığını söylüyor ama sayıları ve bazı kuralları (depo başta dolu mu, taş iyileşir mi, kendi taşına hasar, yakınlık, yeniden doğunca durum) vermiyordu. Süleyman sayıların kafasında canlanmadığını, Unity'de deneyerek ayarlanacağını söyledi; şimdilik önerilen değerler kullanılıyor.
+- Karar:
+  - Depo 6000 birim su tutar (5 tam tüp). Maç başında doludur.
+  - Taş, kırılmadıkça depoya saniyede 100 birim su ekler; depo doluysa fazlası kaybolur.
+  - Doldurma: oyuncu kendi deposuna 2 m yakınken **E** (Input System `Interact`) basılı tuttukça tüpüne su akar; hız silahın doldurma hızıdır (boş tüp ~3 sn). Depoda ne kadar varsa o kadar alınır. Birden fazla oyuncu aynı depodan aynı anda doldurabilir. Deneme sahnesindeki geçici R tuşu kalkar.
+  - Taşın canı 600'dür. Rakibin her su tabancası isabeti taşa 2 hasar verir (değer silah ayarında; ıslaklık uygulanmaz). Kendi takımının suyu kendi taşına hasar vermez. Taş kendini iyileştirmez.
+  - Taşın canı 0 olunca kırılır: depoya artık su eklenmez, depoda kalan su kullanılabilir, o takım yeniden doğamaz (#21: herkese duyuru sesi ve HUD uyarısı).
+  - Yeniden doğan oyuncunun canı 100, ıslaklığı 0'dır; tüpündeki su ölmeden önceki kadardır. Bekleme süresi GDD'deki formüldür (5 sn + her 5 dakikada +3 sn, en fazla 20 sn).
+  - Bütün değerler ayar dosyasındadır (ScriptableObject); deneme sahnesinde ve M1 playtest'inde ayarlanır.
+- Alternatifler: Depo maç başında boş (ilk çatışmaya kadar bekleme olur, açılışı yavaşlatır; reddedildi); taşın yavaşça kendini iyileştirmesi (savunmayı ve baskını anlamsızlaştırabilir, M1'de gerek yok; playtest'ten sonra düşünülebilir); rakip depodan su çalma (GDD'de M2; G4'te yok, ama doldurma kodu takım kontrolüyle yazılır ki M2'de açılabilsin).
+- Sonuçları: G4 saf mantık olarak yazılır (taş, depo, doldurma, yeniden doğma süresi) ve test sahnesinde denenir; ağa bağlama N3'te yapılır. Etkileşim tuşu GDD'ye yazıldı. Sayılar deneme yanılmayla değişecek; değişince bu kayda not düşülür.
+
+---
+
+### #24 — Hareket ve atış hız sınırları, sunucunun tick başına bir girdi işlemesine dayanır; Fish-Net'in `DropExcessiveReplicates` ayarı açık kalır
+- Tarih: 2026-12-21
+- Durum: Kabul edildi
+- Bağlam: N2a'da (`feature/net-weapon-input`) ateş girdisi ağa eklendi. Sunucu her girdi için hareketi (`Step`) ve `WeaponMath.TryFire`'ı bir kez çalıştırıyor. Atış aralığı ve yürüme hızı "girdi başına" uygulandığı için, sunucu bir tick'te birden fazla girdi işlerse hileli bir client fazla paket göndererek daha hızlı ateş edebilir ya da daha hızlı koşabilir. Fish-Net'te bunu `PredictionManager`'daki `DropExcessiveReplicates` ayarı belirliyor. Ayar açıkken (varsayılan) sunucu fazla gelen girdileri atar. Kapalıyken 3 saniyeye kadar girdi biriktirir ve kuyruğu boşaltmak için tick başına birden fazla girdi işler. Fish-Net'in kendi açıklaması da bunun hız hilesine yol açabileceğini söylüyor. `code-reviewer` N2a incelemesinde bu bağımlılığı Fish-Net kaynağından doğruladı.
+- Karar:
+  - Atış aralığı ve hareket hızı ayrıca saniye başına sayılmaz. Sınırı "sunucu tick başına en fazla bir girdi işler" garantisi sağlar.
+  - `DropExcessiveReplicates` açık kalır. Bu ayar Fish-Net'te `internal` olduğu için oyun kodu çalışma anında okuyamıyor. Bunun yerine `WeaponNetTests.PredictionManager_DropsExcessiveReplicates` PlayMode testi ayarı reflection ile okur. Ayar kapanırsa ya da Fish-Net alanın adını değiştirirse test kalır.
+  - Ağ yöneticisi kodla ve varsayılan ayarlarla kuruluyor; Inspector'dan kazara kapatılamıyor. `PredictionManager`'ı sahneye ya da prefab'a koyan biri bu ayara dokunmamalı.
+- Alternatifler:
+  - Sunucuda oyuncu başına saniyelik girdi sayacı tutmak: Fish-Net'in zaten yaptığı işi tekrarlar. Gecikme dalgalanmasında meşru oyuncuyu da cezalandırabilir. Şimdilik gerekmiyor; reddedildi.
+  - Atış aralığını tick yerine sunucu saatiyle ölçmek: #17 ve #18'deki tick tabanlı, replay'de tekrarlanabilir tasarımı bozar; reddedildi.
+  - Ayarı kapatıp bütün girdileri işlemek: Kötü bağlantıda girdi kaybını azaltır ama hız hilesine kapı açar. Sunucu otoriter kuralına aykırı; reddedildi.
+- Sonuçları:
+  - Kötü bağlantıda bazı girdiler atılabilir. Client kısa süre senkron dışı kalır, reconcile ile düzelir. M1 playtest'inde `-simlatency` ile gözlenir.
+  - Fish-Net sürümü yükseltilirken bu test özellikle kontrol edilir. Alan adı değişirse test bilerek kalır; varsayım yeniden doğrulanmadan test sadece güncellenmez.
+  - Yeni "girdi başına" mantıklar da (N2b mermi, G4 doldurma) aynı garantiye dayanır, ek sınır yazılmaz.
+  - PlayMode testleri henüz CI'da değil (#19). Bu yüzden bu koruma şimdilik sadece yerel test çalıştırmalarında görülüyor.
+
+### #23 — İsabet can götürür ve ıslatır; ıslaklık üç hastalık evresine yol açar, hastalık tek başına öldürmez
+- Tarih: 2026-12-19
+- Durum: Kabul edildi
+- Bağlam: G3 (ıslaklık, hastalık, can) başlıyor. GDD'de "su canı doğrudan azaltmaz, sadece hastalık azaltır" yazıyordu. Süleyman hastalığın öldürmemesini, öldürmek için rakibin vurmaya devam etmesini istedi; iki kural birlikte uygulanınca can hiç 0 olmaz, kimse ölemezdi. Ayrıca hastalığın evreli olması (ağırlaştıkça daha hızlı can kaybı, daha geç iyileşme) istendi.
+- Karar:
+  - Rakibin her isabeti hem canı azaltır hem ıslaklığı artırır. Değerler silah ayarındadır (su tabancası: 2 can, 4 ıslaklık); diğer silahlar farklı değerler kullanır.
+  - Islaklık 0–100. Evreler: Sağlıklı (0–29), Nezle (30–59), Grip (60–84), Zatürre (85–100). Her evrenin saniyelik can kaybı (0/1/1/2; ilk değer 0/1/3/6 idi, G3 playtest'inde hastalık çok hızlı can götürdüğü için Grip 1, Zatürre 2 yapıldı), canı indirebileceği alt sınırı (–/50/30/10) ve kurumaya başlama süresi (3/5/7/10 sn) vardır.
+  - Hastalık canı alt sınırın altına indiremez; ölüm sadece isabetle olur. Can 0 olunca oyuncu ölür (yeniden doğma G4/N3).
+  - Can sadece sağlıklıyken ve 4 sn vurulmayınca dolar (saniyede 5). Ağır evreden kuruma geç başladığı için iyileşme kendiliğinden uzar; ayrı bir yavaşlatma yoktur.
+  - Evre sayısı, isimleri ve bütün değerler ayar dosyasındadır (ScriptableObject); M1 playtest'inde ayarlanır.
+  - Zırh veya soğuğa karşı koruma M1'de yoktur; playtest'ten sonra ekipçe konuşulur (GDD → Açık sorular).
+- Alternatifler: Suyun sadece ıslatması, canı sadece hastalığın götürmesi (eski GDD; hastalık öldürmezse kimse ölemez; reddedildi); hastayken su can götürür, sağlıklıyken götürmez (daha karmaşık, oyuncuya anlatması zor; reddedildi); bitirme vuruşu: can tabandayken tek isabet öldürür, öncesinde isabet can götürmez (uzun çatışmada hasarı yansıtmıyor; reddedildi); 4 veya daha fazla evre, verem dahil (oyuncu çatışmada evreleri ayırt edemez, her evre ek görsel iş; verem gerçekte ağır bir hastalık, neşeli bir oyunda rahatsız edici olabilir; M1'de 3 evre seçildi, playtest'ten sonra artırılabilir).
+- Sonuçları: GDD'deki "su canı doğrudan azaltmaz" kuralı kalktı. HUD (A3) ıslaklık eşiği yerine evre gösterebilmeli; `PlayerHud.SetSickThreshold`/`SetSick` evre bilgisine göre yeniden düşünülebilir (Enes). N3'te can, ıslaklık ve evre senkronize edilir; isabet hesabı N2'de sunucuda yapılır, hasar ve ıslaklık uygulaması G3 mantığını çağırır. Takım arkadaşının isabeti hiçbir şey yapmaz (GDD → Silahlar).
+
 ### #22 — Su sırttaki tüpte durur, hortumla tabancaya bağlıdır; tabancadaki mavi hazne süstür
 - Tarih: 2026-12-17
 - Durum: Kabul edildi

@@ -31,7 +31,7 @@ Su tabancası, su balonu gibi su tabanlı silahlarla insanların hayatta kalmaya
 - Süre: en az ~15, en fazla 30 dakika.
 - Her takımın base'inde bir **taş** ve bir **depo** vardır. Taş, depoya sürekli su doldurur.
 - **Kazanma koşulu:** Hayatta kalan son takım kazanır.
-- **Yeniden doğma:** Taşı sağlam olan takımın oyuncusu, bekleme süresi bitince kendi base'inde yeniden doğar. Taşı kırılan takım yeniden doğamaz.
+- **Yeniden doğma:** Taşı sağlam olan takımın oyuncusu, bekleme süresi bitince kendi base'inde yeniden doğar. Taşı kırılan takım yeniden doğamaz. Yeniden doğan oyuncunun canı tam, ıslaklığı sıfırdır.
 - **Bekleme süresi** (başlangıç değeri, ayar dosyasından değiştirilir): `5 sn + her 5 dakikada +3 sn`, en fazla 20 sn.
 - **Taş kırılınca:** Depoya su eklenmez; depoda kalan suyla idare edilir, sonra haritadan su toplanır.
   - Haritadaki herkes taş kırılma sesini duyar (2D ses, mesafeden bağımsız) ve aynı anda ekranda "[Takım] takımının taşı kırıldı" uyarısı görür. Ayrı bir uyarı sesi yoktur.
@@ -42,19 +42,31 @@ Su tabancası, su balonu gibi su tabanlı silahlarla insanların hayatta kalmaya
   - Maçın uzamasını önlemek için bu aşamada oyun alanı merkeze doğru daralır.
 
 ## Can, ıslaklık ve hastalık
-- Oyuncunun bir **canı** ve görünür bir **ıslaklık barı** vardır.
-- Su canı doğrudan azaltmaz; isabet ettikçe ıslaklık barını doldurur. Islak karakterde görsel geri bildirim olur (damlalar vb.).
-- Islaklık eşiği geçince **hastalık** başlar ve canı zamanla azaltır (DoT).
-- Oyuncu belirli bir süre ıslanmazsa ıslaklık boşalır, hastalık geçer.
-- Eşik, süreler ve hasar değerleri ayar dosyasında durur.
+- Oyuncunun bir **canı** (100) ve görünür bir **ıslaklık barı** (0–100) vardır.
+- Rakibin her isabeti hem **canı azaltır** hem **ıslaklık barını doldurur**. Ne kadar can götürdüğü ve ne kadar ıslattığı silaha özel ayardır (su tabancası: 2 can, 4 ıslaklık). Islak karakterde görsel geri bildirim olur (damlalar vb.).
+- Islaklık eşikleri geçtikçe **hastalık** başlar ve ağırlaşır; hastalık canı zamanla azaltır (DoT, zamanla hasar). Hastalık tek başına öldürmez: her evrenin canı indirebileceği bir alt sınırı vardır. Öldürmek için rakibin vurmaya devam etmesi gerekir.
+- **Evreler (M1, başlangıç değerleri):**
 
-## Taş hasarı
-- Taşa suyla hasar verilir; taşın bir canı vardır.
+  | Evre | Islaklık | Can kaybı | Can en fazla şuna düşer | Kurumaya başlama |
+  |---|---|---|---|---|
+  | Sağlıklı | 0–29 | yok | – | 3 sn |
+  | Nezle | 30–59 | saniyede 1 | 50 | 5 sn |
+  | Grip | 60–84 | saniyede 1 | 30 | 7 sn |
+  | Zatürre | 85–100 | saniyede 2 | 10 | 10 sn |
+
+- **Kuruma:** Oyuncu evresinin süresi kadar ıslanmazsa ıslaklık boşalmaya başlar; ıslaklık düştükçe evre de hafifler. Ağır evreden iyileşmek bu yüzden daha uzun sürer.
+- **Can dolması:** Sadece sağlıklıyken ve bir süre (4 sn) vurulmayınca can yavaşça dolar (saniyede 5).
+- Evre sayısı, isimleri, eşikler, süreler ve hasar değerleri ayar dosyasında durur; playtest'te değiştirilir.
+
+## Taş ve depo
+- Taşa suyla hasar verilir; taşın bir canı vardır (M1 başlangıç değeri: 600; su tabancası isabeti 2). Kendi takımının suyu kendi taşına hasar vermez. Taş kendini iyileştirmez.
+- Taş, kırılmadıkça depoya sürekli su ekler (M1: saniyede 100 birim). Depo 6000 birim tutar (5 tam tüp) ve maç başında doludur.
+- Değerler ayar dosyasında durur; deneme sahnesinde ve playtest'te ayarlanır (#25).
 
 ## Su
 - Su bir sayıdır (depoda X birim, oyuncunun sırtındaki tüpte Y birim); gerçek sıvı simülasyonu yoktur, görüntü efektlerle verilir.
 - **Tüp:** Oyuncunun suyu sırtındaki tüpte durur; tüp bir hortumla silaha bağlıdır (#22). Tabancanın üstündeki mavi hazne süstür, su tutmaz.
-- **Doldurma:** Bir depoda etkileşim tuşu basılı tutulunca sırttaki tüpe su dolar. Su sadece tüpe eklenir.
+- **Doldurma:** Depoya yakınken (M1: 2 m) etkileşim tuşu **E** basılı tutulunca sırttaki tüpe su dolar; depoda ne kadar varsa o kadar alınır. Su sadece tüpe eklenir.
 - **Su çalma:** Aynı mekanik rakip takımın deposunda da çalışır.
 - Haritada base'ler dışında da su kaynakları bulunur.
 - **Sıcak ve soğuk su** (açık soru, değişebilir):
@@ -142,6 +154,7 @@ Su tabancası, su balonu gibi su tabanlı silahlarla insanların hayatta kalmaya
 - İlk yayında İkili ve Dörtlü modlar
 
 ## Açık sorular
+- Zırh veya soğuğa karşı koruma (ıslaklığı ya da hastalığı azaltan): M1 playtest'inden sonra ekipçe konuşulacak. Değerler buna izin verecek şekilde silah ve oyuncu ayarlarında durur; M1'de zırh yoktur.
 - Sıcak/soğuk su sistemi kesin değil.
 - Yapay zekayla 3D üretim akışı M1'de denendi (A1, sonuçlar `docs/assets.md`); hangi yöntemle devam edileceği ekip kararı bekliyor.
 - Kırmızı ile pembenin ve beyaz takımın uzaktan ayırt edilebildiği playtest'te kontrol edilecek.
