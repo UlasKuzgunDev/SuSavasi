@@ -50,6 +50,9 @@ namespace WaterWar.Gameplay.Weapons
         /// <summary>Rakibe her isabetin eklediği ıslaklık (G3, bkz. #23).</summary>
         public int WetnessPerHit;
 
+        /// <summary>Rakip taşa her isabetin götürdüğü can (G4, bkz. #25). Taşa ıslaklık uygulanmaz.</summary>
+        public int StoneDamagePerHit;
+
         /// <summary>Karakter kökünden çıkış noktası, yaw'a göre yerel (x = sağ, y = yukarı, z = ileri). Sunucuda animasyon olmadığı için sabittir. Nişan almıyorken kullanılır.</summary>
         public Vector3 MuzzleOffset;
 
@@ -76,6 +79,7 @@ namespace WaterWar.Gameplay.Weapons
             WaterPerProjectile = 40,
             DamagePerHit = 2,
             WetnessPerHit = 4,
+            StoneDamagePerHit = 2,
             MuzzleOffset = new Vector3(0.18f, 0.97f, 0.56f),
             AimMuzzleOffset = new Vector3(0.14f, 1.11f, 0.64f),
             AimConvergenceDistance = 50f,
@@ -103,6 +107,7 @@ namespace WaterWar.Gameplay.Weapons
                 WaterPerProjectile = Mathf.Clamp(s.WaterPerProjectile, 0, 100000),
                 DamagePerHit = Mathf.Clamp(s.DamagePerHit, 0, 1000),
                 WetnessPerHit = Mathf.Clamp(s.WetnessPerHit, 0, 1000),
+                StoneDamagePerHit = Mathf.Clamp(s.StoneDamagePerHit, 0, 1000),
                 MuzzleOffset = IsFinite(s.MuzzleOffset) ? s.MuzzleOffset : d.MuzzleOffset,
                 AimMuzzleOffset = IsFinite(s.AimMuzzleOffset) ? s.AimMuzzleOffset : d.AimMuzzleOffset,
                 AimConvergenceDistance = Clamp(s.AimConvergenceDistance, d.AimConvergenceDistance, 1f, 10000f),
