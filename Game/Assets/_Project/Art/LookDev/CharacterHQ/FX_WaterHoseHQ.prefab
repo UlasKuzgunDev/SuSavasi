@@ -119,6 +119,6 @@ MonoBehaviour:
   - bone: Hips
     localOffset: {x: 0.273, y: -0.0029999986, z: -0.03}
   - bone: WeaponSocket
-    localOffset: {x: -0.033, y: -0.30258, z: 0.017560001}
+    localOffset: {x: -0.033, y: -0.29847002, z: 0.02404}
   - bone: WeaponSocket
-    localOffset: {x: -0.033, y: -0.089944996, z: -0.014260001}
+    localOffset: {x: -0.033, y: -0.085834995, z: -0.0077799996}

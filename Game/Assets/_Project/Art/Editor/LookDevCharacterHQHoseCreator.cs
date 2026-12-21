@@ -30,7 +30,7 @@ namespace WaterWar.Art.Editor
         // Direction (WeaponSocket local) the hose leaves the grip butt: straight down, a touch away from the palm heel.
         public static readonly Vector3 GripExit = new Vector3(0f, -0.989f, 0.148f);
         // Grip butt centre in the HQ pistol prefab space (bottom cap centre).
-        static readonly Vector3 PistolButtLocal = new Vector3(-0.002f, -0.105f, -0.027f);
+        static readonly Vector3 PistolButtLocal = new Vector3(-0.002f, -0.091f, -0.022f);
         // Grip butt centre in WeaponSocket space, before the shift. Follow the held pistol placement.
         public static Vector3 GripButt => LookDevCharacterHQCreator.HeldPistolOffset + LookDevCharacterHQCreator.HeldPistolRotation * (PistolButtLocal * LookDevCharacterHQCreator.HeldPistolScale);
 
@@ -56,8 +56,8 @@ namespace WaterWar.Art.Editor
         }
 
         public static WaterHose.AnchorSpec[] FinalAnchors => BuildAnchors(FinalGripShift, -1f, FinalExitLength, FinalHipDrop, FinalHipDrop);
-        // Picked by a sweep over grip shift and hip drop: collar clear of the fist, body clearance 5 mm or more, bend 4 cm or more. Keep exit length + shift = 0.22 so anchor #4 stays put.
-        public const float FinalGripShift = 0.005f;
+        // Picked by a sweep over grip shift and hip drop: collar clear of the fist, body clearance 5 mm or more, bend 4 cm or more. Exit length + shift = 0.23 (clearance was measured with this sum); keep the sum when retuning so anchor #4 stays put.
+        public const float FinalGripShift = 0.015f;
         public const float FinalExitLength = 0.215f;
         public const float FinalHipDrop = 0.07f;
 

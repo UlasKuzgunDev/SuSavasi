@@ -31,6 +31,16 @@ LENGTH_TOLERANCE = 0.10      # Allowed relative deviation of the source length f
 MUZZLE_TIP_FRACTION = 0.01   # Vertices within this fraction of the length from the nose define the muzzle point.
 SYMMETRY_TOLERANCE = 0.02    # Allowed Body offset from y=0, as a fraction of the Body length.
 
+# Ergonomic reshape for the small kid hand (look-dev). Distances in meters; pass 0 on the command line to get the original shape.
+TRIGGER_BACK = 0.0           # Move the trigger (and the guard around it) toward the grip. Off: measured, it moves the trigger away from the index finger.
+GRIP_SHORTEN = 0.015         # Shorten the grip from below, along the grip axis (the butt moves up).
+GRIP_AXIS_DOWN = (0.339, -0.941)   # Grip axis pointing toward the butt in (y, z) of the normalized space.
+GRIP_BAND_TOP = 0.02         # Depth along the grip axis where the compressed band starts.
+GRIP_BAND_BOTTOM = 0.09      # Depth where the rigidly moved butt block starts.
+GUARD_HALF_WIDTH = 0.0095    # Body vertices narrower than this and below the shell belong to the trigger guard.
+GUARD_BLEND_Z = (-0.014, -0.020)   # Guard weight 0 -> 1 over this z range (shell underside to guard post).
+GUARD_BLEND_Y = (-0.020, -0.045)   # Guard weight 0 -> 1 over this y range (the rear end stays on the grip).
+
 PART_NAMES = ("Body", "TeamColor", "Grip", "Trigger", "Tank", "Cap")
 MATERIAL_PREFIX = "M_HQ_"
 # Source image name -> output PNG name. MetallicSmoothness is derived from the Roughness image.
@@ -51,6 +61,8 @@ def parse_args():
     parser.add_argument("--source", default=DEFAULT_SOURCE, help="input GLB path")
     parser.add_argument("--fbx", default=DEFAULT_FBX, help="FBX output path")
     parser.add_argument("--tex-dir", default=DEFAULT_TEX_DIR, help="texture PNG output folder")
+    parser.add_argument("--trigger-back", type=float, default=TRIGGER_BACK, help="trigger and guard shift toward the grip, meters (0 = original)")
+    parser.add_argument("--grip-shorten", type=float, default=GRIP_SHORTEN, help="grip shortening, meters (0 = original)")
     parser.add_argument("--render-dir", default=None, help="write preview PNGs here (outside the repo)")
     args = parser.parse_args(argv)
     args.source = os.path.abspath(args.source)
@@ -137,6 +149,38 @@ def normalize(parts):
     print("SCALE_FACTOR:", scale)
     print("PIVOT_SOURCE:", tuple(pivot))
     return xform @ muzzle
+
+
+def ramp(value, start, end):
+    """0 at start, 1 at end (either direction), clamped."""
+    return min(1.0, max(0.0, (value - start) / (end - start)))
+
+
+def reshape_for_small_hand(parts, trigger_back, grip_shorten):
+    """Move the trigger and guard back, shorten the grip. Works in normalized space (muzzle -Y, grip top at origin)."""
+    if trigger_back:
+        for v in parts["Trigger"].data.vertices:
+            v.co.y += trigger_back
+        for v in parts["Body"].data.vertices:
+            co = v.co
+            if abs(co.x) > GUARD_HALF_WIDTH:
+                continue
+            co.y += trigger_back * ramp(co.z, *GUARD_BLEND_Z) * ramp(co.y, *GUARD_BLEND_Y)
+    if grip_shorten:
+        ay, az = GRIP_AXIS_DOWN
+        for v in parts["Grip"].data.vertices:
+            co = v.co
+            depth = co.y * ay + co.z * az
+            shift = grip_shorten * ramp(depth, GRIP_BAND_TOP, GRIP_BAND_BOTTOM)
+            co.y -= ay * shift
+            co.z -= az * shift
+    for obj in parts.values():
+        obj.data.update()
+    grip = [v.co for v in parts["Grip"].data.vertices]
+    low = min(c.z for c in grip)
+    butt = [c for c in grip if c.z < low + 0.004]
+    center = tuple(round(sum(c[i] for c in butt) / len(butt), 4) for i in range(3))
+    print("GRIP_BUTT_BLENDER:", center, "UNITY(right,up,fwd):", (center[0], center[2], -center[1]))
 
 
 def to_unity(v):
@@ -298,6 +342,7 @@ def main():
     args = parse_args()
     parts = import_source(args.source)
     muzzle_point = normalize(parts)
+    reshape_for_small_hand(parts, args.trigger_back, args.grip_shorten)
     export_textures(args.tex_dir)
     materials = rename_and_strip_materials(parts)
     root = build_hierarchy(parts, muzzle_point)

@@ -23,7 +23,7 @@ namespace WaterWar.Art.Editor
         static readonly (string Finger, float Spread, float[] Stretch)[] RightGrip =
         {
             ("Thumb", 0.3f, new[] { 0.2f, -0.2f, -0.4f }),
-            ("Index", 0f, new[] { 0.15f, -0.2f, -0.25f }),
+            ("Index", -0.6f, new[] { 0.15f, -0.2f, -0.25f }),
             ("Middle", -0.1f, new[] { -0.7f, -0.7f, -0.6f }),
             ("Ring", -0.1f, new[] { -0.75f, -0.7f, -0.6f }),
             ("Little", -0.1f, new[] { -0.75f, -0.7f, -0.6f }),
