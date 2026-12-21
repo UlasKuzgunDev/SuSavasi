@@ -14,6 +14,32 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 
 ---
 
+### #26 — Mermi doğarken gövdeden namluya tarama yapılır; kural çevrimdışı atıcı ve sunucu için ortaktır
+- Tarih: 2026-12-21
+- Durum: Kabul edildi
+- Bağlam: Mermi namludan doğuyor. Namlu, karakterin dikey ekseninden yaklaşık 0,6 m (nişanda 0,65 m) uzakta. Uçuştaki tarama merminin doğduğu tick'te başlamıyor; ilk taranan parça, namludan ilk adımın sonuna kadar. Bu yüzden iki sorun çıkıyordu. Rakip yaklaşık 1 m'den yakınsa namlu rakibin kapsülünün içinde kalıyor ve mermi rakibi vurmadan arkasına gidiyor (raycast, başladığı noktayı içeren collider'ı raporlamaz). Duvara yapışıkken ateş edilince namlu duvarın içine ya da arkasına düşüyor ve mermi duvarın öbür tarafında doğuyor. İki sorun hem Süleyman'ın çevrimdışı atıcısında (`LocalWeaponShooter`) hem de N2b'deki sunucu kodunda (`ServerProjectileSystem`) vardı. N2b incelemesinde fark edildi; Ulaş öneriyi getirdi, Süleyman ortak fonksiyonla ve filtre kuralıyla genişletti.
+- Karar:
+  - **Çizgi:** Mermi doğmadan önce karakterin dikey ekseninde, namlu yüksekliğindeki noktadan namluya kadar bir çizgi taranır. Başlangıç noktası `rootPos + yukarı * namlu ofsetinin yüksekliği`, bitiş noktası namlu konumu (`AimGeometry.MuzzlePosition`). Normal ve nişan halinde ilgili namlu ofseti kullanılır. Kamera kullanılmaz; kameranın duvarın öbür tarafında olması taramayı etkilemez.
+  - **Ortak fonksiyon:** Çizgiyi `Gameplay/Weapons`'taki (`AimGeometry`) tek bir saf fonksiyon hesaplar. Bu fonksiyon fizik çağrısı yapmaz, sadece başlangıç ve bitiş noktalarını verir; Gameplay'de fizik çağrısı olmaması kuralı ve EditMode testleri korunur. Raycast'i ve filtreyi çağıran taraf yapar: çevrimdışında `LocalWeaponShooter` (`TargetDummy`), sunucuda `ServerProjectileSystem` (`NetPlayerMotor`).
+  - **Filtre kuralı (iki taraf aynen uygular):**
+    - Ateş eden ve takım arkadaşları yok sayılır; tarama onların içinden geçer.
+    - Rakibe değerse isabet olur. Mermi doğmaz; taşıdığı su rakibe gider, isabet olayı normal isabetle aynı bilgileri taşır.
+    - Duvara, zemine ya da başka bir dünya nesnesine değerse mermi orada biter; dünya isabeti olarak bildirilir.
+    - Birden fazla şeye değerse ilk çarpan, yani başlangıca en yakın olan kazanır.
+    - Hiçbir şeye değmezse mermi namludan normal şekilde doğar.
+    - Bu kural uçuştaki taramanın kuralıyla aynıdır. İleride uçuştaki taramaya yeni bir hedef türü eklenirse (ör. taş, #25) gövde taraması da aynı şekilde davranır.
+  - **İş bölümü:** Ortak fonksiyonu ve çevrimdışı atıcıdaki kullanımını Süleyman, G4 merge edildikten sonra ayrı bir branch'te (`feature/gameplay-muzzle-sweep`) yazar ve imzayı Ulaş'a gösterir. Sunucu tarafını Ulaş ayrı ve küçük bir netcode işi olarak bağlar.
+- Alternatifler:
+  - Hiçbir şey yapmamak: su tabancası savaşında yakın mesafe sık yaşanır, rakibin içinden geçen mermi oyuncuya hata gibi görünür; reddedildi.
+  - Namluyu gövdeye yaklaştırmak: tabanca modeli ve nişan pozu (G2b) bozulur, duvar sorunu çözülmez; reddedildi.
+  - Namluda küre çakışma kontrolü (`OverlapSphere`): rakibin içindeki namluyu yakalar ama duvarın arkasına düşen namluyu yakalamaz; reddedildi.
+  - Kameradan namluya tarama: kamera duvarın öbür tarafında olabilir ve sunucuda gerçek bir kamera yok; reddedildi.
+  - Raycast'i ortak fonksiyonun içinde yapmak: Gameplay'e fizik bağımlılığı getirir ve iki tarafın farklı hedef türleri (`TargetDummy`, `NetPlayerMotor`) için ortak bir arayüz gerektirir; reddedildi. Kural bu kayıtta tek yerde tanımlı.
+- Sonuçları:
+  - Bir atış artık doğduğu tick'te isabet edebilir. N2c'deki görseller bunu desteklemeli: uçuş görseli olmadan namlu efekti ve sıçrama.
+  - Sunucu tarafı ve çevrimdışı atıcı aynı fonksiyonu çağırdığı için birinin davranışı değişirse öteki de değişir. İmza değişecekse Süleyman ve Ulaş birlikte karar verir.
+  - Fonksiyon gelene kadar iki tarafta da yakın atış boşluğu sürüyor; M1 playtest'inden önce kapanmalı.
+
 ### #25 — Taş, depo ve depodan doldurma: başlangıç değerleri (M1)
 - Tarih: 2026-12-21
 - Durum: Kabul edildi
