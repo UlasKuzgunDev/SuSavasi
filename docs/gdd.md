@@ -62,6 +62,9 @@ Su tabancası, su balonu gibi su tabanlı silahlarla insanların hayatta kalmaya
 - Taşa suyla hasar verilir; taşın bir canı vardır (M1 başlangıç değeri: 600; su tabancası isabeti 2). Kendi takımının suyu kendi taşına hasar vermez. Taş kendini iyileştirmez.
 - Taş, kırılmadıkça depoya sürekli su ekler (M1: saniyede 100 birim). Depo 6000 birim tutar (5 tam tüp) ve maç başında doludur.
 - Değerler ayar dosyasında durur; deneme sahnesinde ve playtest'te ayarlanır (#25).
+- **Görünüm:**
+  - **Taş:** Takım renginde parlayan büyük bir kristal kaya (~2 m), üstünde ya da kaidesinde takım sembolü. Canı azaldıkça belirgin aşamalarla çatlar (%75, %50, %25); 0 olunca parçalanır. Parçalanma, herkesin duyduğu kırılma sesi ve HUD uyarısıyla aynı anda olur.
+  - **Depo:** Yarı saydam bir tank (~1,5 m); içindeki su seviyesi dışarıdan görünür. Doldururken su akışı efekti ve sesi olur.
 
 ## Su
 - Su bir sayıdır (depoda X birim, oyuncunun sırtındaki tüpte Y birim); gerçek sıvı simülasyonu yoktur, görüntü efektlerle verilir.
