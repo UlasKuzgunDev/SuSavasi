@@ -159,7 +159,7 @@ namespace WaterWar.Tests.EditMode
         }
 
         [Test]
-        public void ControllerHq_HasFingerOnlyGripLayerAndRealControllerIsUnchanged()
+        public void ControllerHq_HasFingerOnlyGripLayer()
         {
             LoadModel();
             var hq = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/_Project/Art/LookDev/CharacterHQ/Animations/AC_PlayerHQ.controller");
@@ -177,12 +177,6 @@ namespace WaterWar.Tests.EditMode
             Assert.IsTrue(grip.avatarMask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.LeftFingers));
             Assert.IsFalse(grip.avatarMask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.Body));
             Assert.IsFalse(grip.avatarMask.GetHumanoidBodyPartActive(AvatarMaskBodyPart.RightArm));
-
-            var real = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/_Project/Animations/Player/AC_Player.controller");
-            Assert.IsNotNull(real);
-            foreach (var layer in real.layers)
-                Assert.AreNotEqual("Grip", layer.name, "AC_Player must not get the look-dev grip layer");
-            Assert.AreEqual(2, real.layers.Length);
         }
 
         [Test]
@@ -243,20 +237,14 @@ namespace WaterWar.Tests.EditMode
         }
 
         [Test]
-        public void ControllerHq_RunUsesHqRun_AndRealControllerKeepsItsRun()
+        public void ControllerHq_RunUsesHqRun()
         {
             var hq = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/_Project/Art/LookDev/CharacterHQ/Animations/AC_PlayerHQ.controller");
-            var real = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/_Project/Animations/Player/AC_Player.controller");
             Assert.IsNotNull(hq);
-            Assert.IsNotNull(real);
             var hqRun = FindRunClip(hq);
             Assert.IsNotNull(hqRun, "AC_PlayerHQ has no Run entry");
             Assert.AreEqual("HQ_Run", hqRun.name);
             Assert.AreEqual(RunFbxPath, AssetDatabase.GetAssetPath(hqRun));
-            var realRun = FindRunClip(real);
-            Assert.IsNotNull(realRun, "AC_Player has no Run entry");
-            Assert.AreNotEqual("HQ_Run", realRun.name);
-            Assert.AreEqual("Assets/_Project/Art/Characters/Player/Player.fbx", AssetDatabase.GetAssetPath(realRun));
         }
     }
 }

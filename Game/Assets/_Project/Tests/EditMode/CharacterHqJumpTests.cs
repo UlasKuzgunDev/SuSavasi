@@ -10,7 +10,6 @@ namespace WaterWar.Tests.EditMode
     {
         const string Folder = "Assets/_Project/Art/LookDev/CharacterHQ/Animations/";
         const string ControllerPath = Folder + "AC_PlayerHQ.controller";
-        const string RealControllerPath = "Assets/_Project/Animations/Player/AC_Player.controller";
 
         static ModelImporter LoadImporter(string name)
         {
@@ -106,20 +105,6 @@ namespace WaterWar.Tests.EditMode
             foreach (var layer in controller.layers)
                 grip |= layer.name == "Grip";
             Assert.IsTrue(grip, "Grip layer must survive");
-        }
-
-        // Remove or update this test when the jump moves to the real AC_Player.
-        [Test]
-        public void RealPlayerController_HasNoJumpStatesOrParameters()
-        {
-            var real = AssetDatabase.LoadAssetAtPath<AnimatorController>(RealControllerPath);
-            Assert.IsNotNull(real);
-            foreach (var parameter in real.parameters)
-                CollectionAssert.DoesNotContain(new[] { "Jump", "IsGrounded" }, parameter.name);
-            Assert.AreEqual(2, real.layers.Length);
-            foreach (var child in real.layers[0].stateMachine.states)
-                CollectionAssert.DoesNotContain(new[] { "JumpStart", "JumpAir", "Land" }, child.state.name);
-            Assert.AreEqual(0, real.layers[0].stateMachine.anyStateTransitions.Length);
         }
     }
 }

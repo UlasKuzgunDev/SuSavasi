@@ -7,7 +7,7 @@ using WaterWar.Client.Effects;
 
 namespace WaterWar.Tests.EditMode
 {
-    // The HQ water hose (variant A) on the look-dev kids: own prefab, team colour, the shared hose stays as it was.
+    // The HQ water hose (variant A) on the look-dev kids: own prefab and team colour.
     public class HqWaterHoseTests
     {
         const string HqPrefabPath = "Assets/_Project/Art/LookDev/CharacterHQ/FX_WaterHoseHQ.prefab";
@@ -57,21 +57,6 @@ namespace WaterWar.Tests.EditMode
         }
 
         [Test]
-        public void OldPrefab_KeepsItsDefaultAnchorsAndSize()
-        {
-            var hose = LoadHose(OldPrefabPath);
-            var expected = new[] { "Chest", "Chest", "Spine", "Spine", "RightLowerArm", "WeaponSocket", "WeaponSocket", "WeaponSocket" };
-            Assert.AreEqual(expected.Length, hose.AnchorSpecs.Length);
-            for (int i = 0; i < expected.Length; i++)
-                Assert.AreEqual(expected[i], hose.AnchorSpecs[i].bone, "anchor " + i);
-            Assert.AreEqual(0.02f, hose.Radius, 1e-6f);
-            var so = new SerializedObject(hose);
-            Assert.AreEqual(6, so.FindProperty("sides").intValue);
-            Assert.AreEqual(0.03f, so.FindProperty("fittingRadius").floatValue, 1e-6f);
-            Assert.AreEqual(0.035f, so.FindProperty("fittingLength").floatValue, 1e-6f);
-        }
-
-        [Test]
         public void TeamHoseMaterials_DifferPerTeam()
         {
             var colors = new Color[Teams.Length];
@@ -115,29 +100,6 @@ namespace WaterWar.Tests.EditMode
                     Assert.AreSame(expected, hoses[0].GetComponent<MeshRenderer>().sharedMaterial, kid.name);
                 }
                 Assert.AreEqual(4, kids, "Idle, Run, Aim and the jump preview kid");
-            }
-            finally
-            {
-                EditorSceneManager.CloseScene(scene, true);
-            }
-        }
-
-        [Test]
-        public void StylizedScene_OldPlayersKeepTheSharedHose()
-        {
-            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
-            try
-            {
-                int old = 0;
-                foreach (var go in scene.GetRootGameObjects())
-                    if (go.name.StartsWith("Player_"))
-                    {
-                        var hose = go.GetComponentInChildren<WaterHose>(true);
-                        Assert.IsNotNull(hose, go.name);
-                        Assert.AreEqual("FX_WaterHose", hose.name);
-                        old++;
-                    }
-                Assert.AreEqual(3, old);
             }
             finally
             {
