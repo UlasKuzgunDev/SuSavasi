@@ -14,6 +14,43 @@ Yeni kararları en üste ekle. Kararlar silinmez; değişirse yeni kayıt açıl
 
 ---
 
+### #28 — Harita ayrı bir World sahnesindedir; sunucu onu Fish-Net ile global yükler, client'lar bağlanınca kendiliğinden yükler
+- Tarih: 2026-12-22
+- Durum: Kabul edildi
+- Bağlam: G5'te harita yapılacak. Şu an client (`NetSpike`) ve sunucu (`NetSpikeServer`) için ayrı başlangıç sahneleri var ve ikisi de küçük bir test zemini içeriyor (roadmap → Açık konular, "iki sahne meselesi"). Harita iki sahneye ayrı ayrı kopyalanırsa sunucunun çarpışma hesabı ile client'ın gördüğü dünya ayrışır. İleride taş ve depo ağ nesnesi olacak, bu yüzden sahnenin Fish-Net'le tutarlı yüklenmesi gerekiyor. Süleyman önerdi; Ulaş Fish-Net tarafını kontrol etti, Enes onayladı.
+- Karar:
+  - **Sahneler:** Harita tek bir **World** sahnesindedir; Süleyman düzenler. Başlangıç sahneleri (client ve sunucu) Ulaş'ındır ve haritayı içermez.
+  - **Yükleme:** Sunucu başlayınca World'ü `SceneManager.LoadGlobalScenes` ile additive yükler ve aktif sahne yapar (`PreferredActiveScene`; ışık ayarları World'den gelir). Client'lar bağlanınca, sonradan bağlananlar da dahil, global sahneleri Fish-Net üzerinden kendiliğinden yükler; client kendi başına yükleme yapmaz. World'deki ağ nesneleri (taş, depo) böylece Fish-Net'in sahne nesneleri olarak eşleşir.
+  - **World'e Client bileşeni konmaz** (#16). Kamera, HUD, efektler (`WetnessDrips` dahil) ve Client assembly'sindeki her şey client başlangıç sahnesinde kalır ya da çalışma zamanında eklenir. Aksi halde sunucuda "eksik script" uyarısı çıkar.
+  - **Görsel ve çarpışma ayrıdır (Enes'in A6'sı):** World'de taş ve depo için sadece collider ve konum bulunur. Model, ışıma, çatlama, su seviyesi ve efektler ayrı bir prefab'dır; client'ta çalışma zamanında üstüne takılır (hortumdaki `Attach` kalıbı) ve taşın canını, deponun doluluğunu 0–1 değer olarak alır. Collider'lar modelden üretilir; elle ayrıca değiştirilmez, model değişince birlikte güncellenir.
+  - **Kırılan kristal:** Taş kırılınca havadaki kristalin collider'ı (ayrı bir nesne) hem sunucuda hem client'larda kapanır. Böylece mermiler boşluğa çarpmaz. Kırılma durumu sunucudan gelir; bağlama N3'te Ulaş'ındır.
+  - **Doğma noktaları World'dedir** ve küçük bir işaret bileşeniyle bulunur: `SpawnPoint` (Gameplay, takım numarası alanı; -1 = herhangi). Karakter nesnenin +Z yönüne bakarak doğar. Sunucu World yüklendikten sonra bu bileşenleri bulur ve oyuncuları ancak o zaman doğurur. Başlangıç sahnesindeki bir bileşen World'deki nesneye Inspector'dan bağlanamadığı için boş nesne ya da isim/etiket araması yerine bileşen kullanılır.
+- Alternatifler:
+  - Haritayı iki başlangıç sahnesine kopyalamak: iki kopya ayrışır, her değişiklik iki kez yapılır; reddedildi.
+  - Client ve sunucunun World'ü kendi başına (Unity `SceneManager`) yüklemesi: World'deki ağ nesneleri Fish-Net'le eşleşmeyebilir, sonradan bağlanan client'ı ayrıca ele almak gerekir; reddedildi.
+  - Tek sahne (başlangıç ve harita birlikte): client'a özel nesneler (kamera, HUD) sunucu sahnesine girer ya da sunucuda eksik script uyarısı verir; reddedildi.
+  - Görseli World'deki taşın içine koymak: Client bileşenleri sunucuya girer (#16); reddedildi.
+- Sonuçları:
+  - Haritanın mesh ve dokuları sunucu derlemesine de girer (sunucunun çarpışma hesabı için collider'lar gerekli). Sunucu derleme boyutu G5'ten sonra ölçülür.
+  - World build listesinde hem client hem sunucu hedefinde olmalı.
+  - PlayMode testleri şimdilik kendi küçük zeminlerini kurar; World'e bağlı testler G5'ten sonra gelir.
+  - Süleyman G5'te ProBuilder paketini ekler (`manifest.json` ve `packages-lock.json`). Ekip pull ettikten sonra Unity paketi kendiliğinden indirir.
+
+### #27 — Mermi görselleri için Gameplay'de `ProjectileFeed` buluşma noktası; sadece görsel ve ses içindir
+- Tarih: 2026-12-22
+- Durum: Kabul edildi
+- Bağlam: N2c'de client'lar mermiyi, namlu püskürmesini ve isabet sıçramasını gösterecek. Sunucunun duyurusu Networking'de (Fish-Net RPC), görseller Client'ta (`Scripts/Client/Net/`). #16'ya göre Networking Client'a, Client da Networking'e ya da Fish-Net'e bağlanamaz. Yerel oyuncu için bu sorun `LocalPlayer` buluşma noktasıyla çözülmüştü. Ulaş önerdi, Süleyman iki şartla onayladı.
+- Karar:
+  - `Gameplay/Weapons/ProjectileFeed`: statik, ağ kodu içermeyen bir buluşma noktası. Olaylar "mermi doğdu" (sahip, atış sırası, başlangıç, hız, silah ayarı, ateş edenin Transform'u, tahmin mi) ve "isabet oldu" (sahip, atış sırası, nokta, normal, oyuncu mu). Networking yayınlar (owner tahmini ve sunucu RPC'si), Client dinler. Çevrimdışı atıcı da ileride kullanabilir.
+  - **Sadece görsel ve ses için kullanılır.** Can, hasar, ıslaklık, su gibi oyun mantığı buna bağlanmaz; onlar sunucu olaylarından yürür (N3). Kanaldaki bilgi tahmin içerebilir ve sunucunun kararıyla çelişebilir.
+  - **Abonelikler temizlenir:** Abone olan her bileşen `OnDisable`/`OnDestroy`'da aboneliğini kaldırır. `ProjectileFeed` Play'e girişte sıfırlanır (`LocalPlayer.ResetState` kalıbı). Client durunca yayın yapılmaz.
+  - `Gameplay/` Süleyman'ın alanıdır. Bu dosyayı Ulaş ekler; değişiklikleri birlikte konuşulur.
+- Alternatifler:
+  - Client'ın Networking'e ya da Fish-Net'e bağlanması: #16'daki bağımlılık yönünü bozar, Client kodu Fish-Net'e bağımlı olur; reddedildi.
+  - Networking'in görselleri doğrudan oluşturması: Client kodu ve efekt bileşenleri sunucu tarafına girer; reddedildi.
+  - Ağ prefab'ına Client bileşeni koymak: sunucuda eksik script uyarısı verir (#16); reddedildi.
+- Sonuçları: Ses efektleri (A4) de ileride bu kanalı dinleyebilir. Kanal oyun mantığı için kullanılmaya başlanırsa, ki bu kayıt bunu yasaklıyor, tahmin edilmiş bilgi yüzünden client ile sunucu ayrışır; incelemede buna bakılır.
+
 ### #26 — Mermi doğarken gövdeden namluya tarama yapılır; kural çevrimdışı atıcı ve sunucu için ortaktır
 - Tarih: 2026-12-21
 - Durum: Kabul edildi
