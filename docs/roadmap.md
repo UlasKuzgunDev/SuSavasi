@@ -71,7 +71,7 @@ M1 — Prototip (M0 tamamlandı; ekip paralel çalışıyor)
 - `ProjectSettings/` değişiklikleri duyurulur; aynı anda iki kişi proje ayarı değiştirmez.
 
 #### Açık konular (netcode)
-- **Ekip kararı, G5'ten önce:** Sunucu derlemesi şu an kamerasız ayrı bir sahne (`NetSpikeServer.unity`) kullanıyor; client'a özel nesneler (kamera) sunucuda "eksik script" uyarısı verdiği için. Bu geçici. Fish-Net sahneye yerleştirilmiş ağ nesnelerini sahne adıyla eşlediği için ilk gerçek harita sahnesinden önce kalıcı yönteme karar verilmeli: tek sahne + sunucu derlemesinde client'a özel nesneleri ayıklayan derleme adımı, ya da paylaşılan dünya sahnesi + ayrı başlatıcı sahne.
+- ~~Ekip kararı, G5'ten önce: sunucu sahnesi~~ Karar verildi: #28. Harita ayrı World sahnesinde, başlangıç sahneleri onu Fish-Net ile global yükler. World yükleme ve `SpawnPoint` ile doğma, G5'le birlikte Ulaş'ın işi.
 - **Ekip kararı:** Her derleme Unity'nin bazı ayar dosyalarını yeniden yazıyor (`Assets/Settings/*` URP, `GraphicsSettings`, `MultiplayerManager`, `ProjectSettings.asset`'te satır sırası, yeni `ProjectSettings/Packages/com.unity.dedicated-server/`). Şimdilik her derlemeden sonra geri alınıyor (`docs/workflow.md`); bir kez commit'lenip commit'lenmeyeceğine karar verilmeli.
 - **M1 playtest'inde ayarlanacak:** Hızlı sağ-sol yön değişimlerinde rakibin ekranında küçük bir fazla gitme görülebiliyor (rakip için 1 tick tahmin). Seçenekler: tahmini kapatmak ya da rakip interpolasyonunu 2 tick'ten artırmak.
 - **Ekip kararı (acil değil):** Paket kaybında sunucuda karakter o tick durur; sunucu son girdiyi birkaç tick tekrar kullanabilir. His ve hile yüzeyini etkilediği için birlikte karar verilmeli.
