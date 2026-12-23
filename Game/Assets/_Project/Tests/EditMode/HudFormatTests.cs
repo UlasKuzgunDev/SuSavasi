@@ -1,8 +1,12 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 using WaterWar.Client.Hud;
+using WaterWar.Gameplay.Health;
 
 namespace WaterWar.Tests.EditMode
 {
@@ -84,7 +88,7 @@ namespace WaterWar.Tests.EditMode
         GameObject root;
         PlayerHud hud;
         Image healthFill, wetnessFill, waterFill;
-        Text healthText, waterText, respawnText;
+        Text healthText, waterText, respawnText, stageText;
         RectTransform marker;
         GameObject respawnRoot;
 
@@ -99,6 +103,8 @@ namespace WaterWar.Tests.EditMode
             healthText = NewChild<Text>("HealthText");
             waterText = NewChild<Text>("WaterText");
             respawnText = NewChild<Text>("RespawnText");
+            stageText = NewChild<Text>("StageText");
+            stageText.gameObject.SetActive(false);
             marker = (RectTransform)new GameObject("Marker", typeof(RectTransform)).transform;
             marker.SetParent(root.transform, false);
             marker.anchorMin = new Vector2(0f, 0f);
@@ -118,6 +124,11 @@ namespace WaterWar.Tests.EditMode
             so.FindProperty("respawnText").objectReferenceValue = respawnText;
             so.FindProperty("wetnessColor").colorValue = Color.cyan;
             so.FindProperty("sickColor").colorValue = Color.green;
+            so.FindProperty("stageText").objectReferenceValue = stageText;
+            var worse = so.FindProperty("worseStageColors");
+            worse.arraySize = 2;
+            worse.GetArrayElementAtIndex(0).colorValue = Color.yellow;
+            worse.GetArrayElementAtIndex(1).colorValue = Color.red;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -154,19 +165,157 @@ namespace WaterWar.Tests.EditMode
         public void SetWetnessAndThreshold_UpdateFillAndMarker()
         {
             hud.SetWetness(0.6f);
-            hud.SetSickThreshold(0.7f);
+            hud.SetStageThresholds(new[] { 0.7f });
             Assert.AreEqual(0.6f, wetnessFill.fillAmount, 1e-5f);
             Assert.AreEqual(0.7f, marker.anchorMin.x, 1e-5f);
             Assert.AreEqual(0.7f, marker.anchorMax.x, 1e-5f);
         }
 
-        [Test]
-        public void SetSick_SwitchesColor()
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        public void SetSicknessStage_ColorsBarAndNamePerStage(int index)
         {
-            hud.SetSick(true);
-            Assert.AreEqual(Color.green, wetnessFill.color);
-            hud.SetSick(false);
+            var expected = new[] { Color.cyan, Color.green, Color.yellow, Color.red }[index];
+            hud.SetSicknessStage(index, "Ad");
+            Assert.AreEqual(expected, wetnessFill.color);
+            Assert.AreEqual(index > 0, stageText.gameObject.activeSelf);
+            if (index > 0)
+            {
+                Assert.AreEqual(expected, stageText.color);
+                Assert.AreEqual("Ad", stageText.text);
+            }
+        }
+
+        [Test]
+        public void SetSicknessStage_OutOfRangeIndexIsClamped()
+        {
+            hud.SetSicknessStage(-3, "Ad");
             Assert.AreEqual(Color.cyan, wetnessFill.color);
+            Assert.IsFalse(stageText.gameObject.activeSelf);
+            hud.SetSicknessStage(99, "Ad");
+            Assert.AreEqual(Color.red, wetnessFill.color);
+            Assert.IsTrue(stageText.gameObject.activeSelf);
+            hud.SetSicknessStage(int.MinValue, "Ad");
+            Assert.AreEqual(Color.cyan, wetnessFill.color);
+        }
+
+        [TestCase(null)]
+        [TestCase("")]
+        public void SetSicknessStage_MissingNameHidesTextButColorsBar(string name)
+        {
+            hud.SetSicknessStage(1, "Ad");
+            hud.SetSicknessStage(2, name);
+            Assert.IsFalse(stageText.gameObject.activeSelf);
+            Assert.AreEqual(Color.yellow, wetnessFill.color);
+            Assert.IsFalse(hud.IsStagePopping);
+        }
+
+        [Test]
+        public void SetSicknessStage_FirstValueDoesNotPop()
+        {
+            hud.SetSicknessStage(2, "Ad");
+            Assert.IsFalse(hud.IsStagePopping);
+        }
+
+        [Test]
+        public void SetSicknessStage_PopsOnlyWhenWorse()
+        {
+            var scale = stageText.rectTransform;
+            hud.SetSicknessStage(1, "Ad");
+            hud.SetSicknessStage(1, "Ad");
+            Assert.IsFalse(hud.IsStagePopping);
+
+            hud.SetSicknessStage(2, "Ad");
+            float start = Time.unscaledTime;
+            Assert.IsTrue(hud.IsStagePopping);
+            hud.UpdatePop(start + 0.125f);
+            Assert.Greater(scale.localScale.x, 1.1f);
+
+            hud.SetSicknessStage(0, "Ad");
+            Assert.IsFalse(hud.IsStagePopping);
+            Assert.AreEqual(Vector3.one, scale.localScale);
+
+            hud.SetSicknessStage(1, "Ad");
+            hud.UpdatePop(start + 0.125f);
+            hud.UpdatePop(start + 10f);
+            Assert.IsFalse(hud.IsStagePopping);
+            Assert.AreEqual(Vector3.one, scale.localScale);
+        }
+
+        [Test]
+        public void Disable_StopsPopAndResetsScale()
+        {
+            hud.SetSicknessStage(0, "Ad");
+            hud.SetSicknessStage(1, "Ad");
+            stageText.rectTransform.localScale = new Vector3(1.3f, 1.3f, 1f);
+            Invoke("OnDisable");
+            Assert.IsFalse(hud.IsStagePopping);
+            Assert.AreEqual(Vector3.one, stageText.rectTransform.localScale);
+        }
+
+        [Test]
+        public void Marker_IsHiddenUntilThresholdsArrive()
+        {
+            Invoke("Awake");
+            Assert.IsFalse(marker.gameObject.activeSelf);
+            hud.SetStageThresholds(new[] { 0.4f });
+            Assert.IsTrue(marker.gameObject.activeSelf);
+            Invoke("Awake");
+            Assert.IsTrue(marker.gameObject.activeSelf);
+        }
+
+        // Call Unity messages by hand; edit mode does not send them.
+        void Invoke(string message)
+        {
+            typeof(PlayerHud).GetMethod(message, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(hud, null);
+        }
+
+        [Test]
+        public void StageThresholds_FromDefaultSettingsLandOnTheirPositions()
+        {
+            var settings = HealthSettings.Default;
+            var thresholds = new List<float>();
+            for (int i = 1; i < settings.Stages.Length; i++)
+                thresholds.Add(settings.Stages[i].MinWetness / (float)settings.MaxWetness);
+
+            hud.SetStageThresholds(thresholds);
+
+            var markers = ActiveMarkers();
+            Assert.AreEqual(thresholds.Count, markers.Count);
+            for (int i = 0; i < markers.Count; i++)
+            {
+                Assert.AreEqual(thresholds[i], markers[i].anchorMin.x, 1e-5f);
+                Assert.AreEqual(thresholds[i], markers[i].anchorMax.x, 1e-5f);
+                Assert.AreEqual(1f, markers[i].anchorMax.y, 1e-5f);
+            }
+        }
+
+        [Test]
+        public void StageThresholds_HandleDifferingCounts()
+        {
+            hud.SetStageThresholds(new[] { 0.2f, 0.4f, 0.6f, 0.8f, 0.9f });
+            Assert.AreEqual(5, ActiveMarkers().Count);
+            hud.SetStageThresholds(new[] { 0.5f });
+            Assert.AreEqual(1, ActiveMarkers().Count);
+            hud.SetStageThresholds(null);
+            Assert.AreEqual(0, ActiveMarkers().Count);
+            hud.SetStageThresholds(new float[0]);
+            Assert.AreEqual(0, ActiveMarkers().Count);
+            hud.SetStageThresholds(new[] { 0.1f, 0.3f });
+            Assert.AreEqual(2, ActiveMarkers().Count);
+            hud.SetStageThresholds(new float[100]);
+            Assert.AreEqual(PlayerHud.MaxThresholdMarkers, ActiveMarkers().Count);
+        }
+
+        List<RectTransform> ActiveMarkers()
+        {
+            var found = new List<RectTransform>();
+            foreach (Transform child in root.transform)
+                if (child.name.StartsWith("Marker") && child.gameObject.activeSelf)
+                    found.Add((RectTransform)child);
+            return found;
         }
 
         [Test]
@@ -190,7 +339,8 @@ namespace WaterWar.Tests.EditMode
                 hud.SetHealth(-5f, -10f);
                 hud.SetWetness(float.NaN);
                 hud.SetWetness(5f);
-                hud.SetSickThreshold(-1f);
+                hud.SetStageThresholds(new[] { -1f, float.NaN });
+                hud.SetSicknessStage(-1, null);
                 hud.SetWater(-3, 0);
                 hud.SetWater(100, 30);
                 hud.ShowRespawnCountdown(float.NaN);
@@ -238,8 +388,8 @@ namespace WaterWar.Tests.EditMode
                 {
                     empty.SetHealth(1f, 2f);
                     empty.SetWetness(0.5f);
-                    empty.SetSickThreshold(0.5f);
-                    empty.SetSick(true);
+                    empty.SetStageThresholds(new[] { 0.5f });
+                    empty.SetSicknessStage(2, "Ad");
                     empty.SetWater(1, 2);
                     empty.ShowRespawnCountdown(3f);
                     empty.ShowCannotRespawn();
@@ -251,6 +401,124 @@ namespace WaterWar.Tests.EditMode
             {
                 Object.DestroyImmediate(empty.gameObject);
             }
+        }
+    }
+
+    public class HudStageTests
+    {
+        [Test]
+        public void ColorFor_UsesLastColorBeyondTheList()
+        {
+            var worse = new[] { Color.yellow, Color.red };
+            Assert.AreEqual(Color.cyan, HudStage.ColorFor(0, Color.cyan, Color.green, worse));
+            Assert.AreEqual(Color.green, HudStage.ColorFor(1, Color.cyan, Color.green, worse));
+            Assert.AreEqual(Color.red, HudStage.ColorFor(int.MaxValue, Color.cyan, Color.green, worse));
+            Assert.AreEqual(Color.green, HudStage.ColorFor(3, Color.cyan, Color.green, null));
+            Assert.AreEqual(Color.green, HudStage.ColorFor(3, Color.cyan, Color.green, new Color[0]));
+        }
+
+        [Test]
+        public void Tracker_ReportsOnlyWorsening()
+        {
+            var tracker = new StagePopTracker();
+            Assert.IsFalse(tracker.Observe(1), "first value");
+            Assert.IsFalse(tracker.Observe(1), "same stage");
+            Assert.IsTrue(tracker.Observe(3), "worse");
+            Assert.IsFalse(tracker.Observe(2), "better");
+            Assert.IsTrue(tracker.Observe(3), "worse again");
+            Assert.IsFalse(tracker.Observe(-5), "healthy");
+        }
+
+        [Test]
+        public void PopScale_StartsAndEndsAtOneAndPeaksInTheMiddle()
+        {
+            Assert.AreEqual(1f, HudStage.PopScale(0f, 0.25f, 1.4f));
+            Assert.AreEqual(1.4f, HudStage.PopScale(0.125f, 0.25f, 1.4f), 1e-5f);
+            Assert.AreEqual(1f, HudStage.PopScale(0.25f, 0.25f, 1.4f));
+            Assert.AreEqual(1f, HudStage.PopScale(float.NaN, 0.25f, 1.4f));
+            Assert.AreEqual(1f, HudStage.PopScale(0.1f, 0f, 1.4f));
+            Assert.AreEqual(1f, HudStage.PopScale(0.1f, 0.25f, float.NaN));
+        }
+    }
+
+    public class HudPrefabTests
+    {
+        const string PrefabPath = "Assets/_Project/Art/UI/HUD.prefab";
+
+        [TestCase("healthFill")]
+        [TestCase("wetnessFill")]
+        [TestCase("waterFill")]
+        public void Prefab_BarFillIsFilledWithABorderlessOpaqueSprite(string field)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            var fill = (Image)new SerializedObject(prefab.GetComponent<PlayerHud>()).FindProperty(field).objectReferenceValue;
+            Assert.AreEqual(Image.Type.Filled, fill.type);
+            Assert.AreEqual(Image.FillMethod.Horizontal, fill.fillMethod);
+            Assert.IsNotNull(fill.sprite);
+            Assert.AreEqual(Vector4.zero, fill.sprite.border);
+
+            // Read the source file: a soft edge would be baked into its alpha.
+            var path = AssetDatabase.GetAssetPath(fill.sprite);
+            StringAssert.EndsWith(".png", path);
+            var texture = new Texture2D(2, 2);
+            try
+            {
+                Assert.IsTrue(texture.LoadImage(File.ReadAllBytes(path)));
+                foreach (var pixel in texture.GetPixels32())
+                    Assert.AreEqual(255, pixel.a);
+            }
+            finally
+            {
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        [TestCase(0.05f)]
+        [TestCase(0.5f)]
+        [TestCase(1f)]
+        public void Prefab_BarFillEdgeSitsAtTheValue(float amount)
+        {
+            var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath));
+            var mesh = new Mesh();
+            try
+            {
+                var fill = (Image)new SerializedObject(instance.GetComponent<PlayerHud>()).FindProperty("wetnessFill").objectReferenceValue;
+                fill.fillAmount = amount;
+                var rect = fill.rectTransform.rect;
+                using (var helper = new VertexHelper())
+                {
+                    var populate = typeof(Image).GetMethod("OnPopulateMesh", BindingFlags.Instance | BindingFlags.NonPublic,
+                        null, new[] { typeof(VertexHelper) }, null);
+                    populate.Invoke(fill, new object[] { helper });
+                    helper.FillMesh(mesh);
+                }
+                Assert.AreEqual(rect.xMin, mesh.bounds.min.x, 0.01f);
+                Assert.AreEqual(rect.xMin + rect.width * amount, mesh.bounds.max.x, 0.01f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(mesh);
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
+        public void Prefab_HasAllReferencesWired()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            Assert.IsNotNull(prefab, PrefabPath);
+            var so = new SerializedObject(prefab.GetComponent<PlayerHud>());
+            string[] references =
+            {
+                "healthFill", "healthText", "wetnessFill", "sickThresholdMarker", "stageText",
+                "waterFill", "waterText", "respawnRoot", "respawnText", "alertRoot"
+            };
+            foreach (var name in references)
+                Assert.IsNotNull(so.FindProperty(name).objectReferenceValue, name);
+            var lines = so.FindProperty("alertLines");
+            Assert.Greater(lines.arraySize, 0);
+            for (int i = 0; i < lines.arraySize; i++)
+                Assert.IsNotNull(lines.GetArrayElementAtIndex(i).objectReferenceValue, "alertLines " + i);
         }
     }
 }

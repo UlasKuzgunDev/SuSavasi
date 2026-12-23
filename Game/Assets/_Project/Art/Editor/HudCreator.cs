@@ -18,6 +18,13 @@ namespace WaterWar.Art.Editor
         const float AlertLineWidth = 1400f;
         const float AlertBottomOffset = 120f;
         const int AlertFontSize = 60;
+        const string StageNameObject = "StageName";
+        const int StageFontSize = 30;
+        const float StageGap = 4f;
+        static readonly Vector2 StageSize = new Vector2(400f, 36f);
+        // Plain white sprite without border, so filled bars end with a straight edge.
+        public const string FillSpritePath = UiFolder + "/HudFill.png";
+        const int FillSpriteSize = 4;
         const string SpriteResource = "UI/Skin/UISprite.psd";
         const string DotSpriteResource = "UI/Skin/Knob.psd";
 
@@ -44,6 +51,8 @@ namespace WaterWar.Art.Editor
             if (AssetDatabase.LoadAssetAtPath<GameObject>(HudPrefabPath) != null)
             {
                 AddMissingAlertArea();
+                AddMissingStageText();
+                FixBarFillSprites();
                 return;
             }
 
@@ -59,11 +68,18 @@ namespace WaterWar.Art.Editor
             if (!AssetDatabase.IsValidFolder(UiFolder))
                 AssetDatabase.CreateFolder(ArtPaths.ArtRoot, "UI");
 
+            var fillSprite = LoadOrCreateFillSprite();
+            if (fillSprite == null)
+            {
+                Debug.LogError($"Create HUD: failed, fill sprite not available. {HudPrefabPath} was not created.");
+                return;
+            }
+
             GameObject root = null;
             try
             {
                 root = new GameObject("HUD");
-                if (!BuildHud(root, sprite, dotSprite, font))
+                if (!BuildHud(root, sprite, fillSprite, dotSprite, font))
                 {
                     Debug.LogError($"Create HUD: failed, wiring is incomplete. {HudPrefabPath} was not created.");
                     return;
@@ -147,6 +163,166 @@ namespace WaterWar.Art.Editor
             }
         }
 
+        // Add only the stage name text to an existing prefab. Touch nothing else; do nothing when already wired.
+        static void AddMissingStageText()
+        {
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font == null)
+            {
+                Debug.LogError("Create HUD: built-in font not found, stage name was not added.");
+                return;
+            }
+
+            GameObject contents = null;
+            try
+            {
+                contents = PrefabUtility.LoadPrefabContents(HudPrefabPath);
+                var hud = contents.GetComponent<PlayerHud>();
+                if (hud == null)
+                {
+                    Debug.LogError($"Create HUD: {HudPrefabPath} has no PlayerHud, stage name was not added.");
+                    return;
+                }
+
+                var so = new SerializedObject(hud);
+                if (so.FindProperty("stageText").objectReferenceValue != null)
+                {
+                    Debug.Log($"Create HUD: skipped (exists, stage name present): {HudPrefabPath}");
+                    return;
+                }
+
+                var fill = so.FindProperty("wetnessFill").objectReferenceValue as Image;
+                if (fill == null)
+                {
+                    Debug.LogError($"Create HUD: wetnessFill is not wired in {HudPrefabPath}, stage name was not added.");
+                    return;
+                }
+                var bar = fill.transform.parent;
+                if (bar.Find(StageNameObject) != null)
+                {
+                    Debug.LogWarning($"Create HUD: {StageNameObject} exists but PlayerHud is not wired to it; skipped to avoid a duplicate. Wire stageText by hand.");
+                    return;
+                }
+
+                if (!Wire(so, "stageText", CreateStageText(bar, font)))
+                    return;
+                so.ApplyModifiedPropertiesWithoutUndo();
+
+                PrefabUtility.SaveAsPrefabAsset(contents, HudPrefabPath, out bool success);
+                Debug.Log(success
+                    ? $"Create HUD: added stage name to existing {HudPrefabPath}"
+                    : $"Create HUD: failed to save {HudPrefabPath}");
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"Create HUD: failed with exception, stage name was not added. {e}");
+            }
+            finally
+            {
+                if (contents != null)
+                    PrefabUtility.UnloadPrefabContents(contents);
+            }
+        }
+
+        // Sit just above the wetness bar; pivot bottom-left so the pop grows away from the bar. Hidden until sick.
+        static Text CreateStageText(Transform wetnessBar, Font font)
+        {
+            var text = CreateText(wetnessBar, StageNameObject, "", font, StageFontSize, TextAnchor.LowerLeft);
+            var rect = text.rectTransform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = Vector2.zero;
+            rect.anchoredPosition = new Vector2(0f, StageGap);
+            rect.sizeDelta = StageSize;
+            text.gameObject.SetActive(false);
+            return text;
+        }
+
+        // Swap the rounded built-in sprite on the bar fills for the plain one. Keep any other sprite chosen by hand.
+        static void FixBarFillSprites()
+        {
+            var fillSprite = LoadOrCreateFillSprite();
+            var builtin = AssetDatabase.GetBuiltinExtraResource<Sprite>(SpriteResource);
+            if (fillSprite == null)
+            {
+                Debug.LogError("Create HUD: fill sprite not available, bar fills were not changed.");
+                return;
+            }
+
+            GameObject contents = null;
+            try
+            {
+                contents = PrefabUtility.LoadPrefabContents(HudPrefabPath);
+                var hud = contents.GetComponent<PlayerHud>();
+                if (hud == null)
+                {
+                    Debug.LogError($"Create HUD: {HudPrefabPath} has no PlayerHud, bar fills were not changed.");
+                    return;
+                }
+
+                var so = new SerializedObject(hud);
+                bool changed = false;
+                foreach (var field in new[] { "healthFill", "wetnessFill", "waterFill" })
+                {
+                    var fill = so.FindProperty(field).objectReferenceValue as Image;
+                    if (fill == null || (fill.sprite != null && fill.sprite != builtin))
+                        continue;
+                    fill.sprite = fillSprite;
+                    changed = true;
+                }
+                if (!changed)
+                {
+                    Debug.Log($"Create HUD: skipped (bar fills are fine): {HudPrefabPath}");
+                    return;
+                }
+
+                PrefabUtility.SaveAsPrefabAsset(contents, HudPrefabPath, out bool success);
+                Debug.Log(success
+                    ? $"Create HUD: replaced bar fill sprites in {HudPrefabPath}"
+                    : $"Create HUD: failed to save {HudPrefabPath}");
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"Create HUD: failed with exception, bar fills were not changed. {e}");
+            }
+            finally
+            {
+                if (contents != null)
+                    PrefabUtility.UnloadPrefabContents(contents);
+            }
+        }
+
+        static Sprite LoadOrCreateFillSprite()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Sprite>(FillSpritePath);
+            if (existing != null)
+                return existing;
+
+            if (!System.IO.File.Exists(FillSpritePath))
+            {
+                if (!AssetDatabase.IsValidFolder(UiFolder))
+                    AssetDatabase.CreateFolder(ArtPaths.ArtRoot, "UI");
+                var texture = new Texture2D(FillSpriteSize, FillSpriteSize, TextureFormat.RGBA32, false);
+                var pixels = new Color32[FillSpriteSize * FillSpriteSize];
+                for (int i = 0; i < pixels.Length; i++)
+                    pixels[i] = new Color32(255, 255, 255, 255);
+                texture.SetPixels32(pixels);
+                System.IO.File.WriteAllBytes(FillSpritePath, texture.EncodeToPNG());
+                Object.DestroyImmediate(texture);
+            }
+
+            AssetDatabase.ImportAsset(FillSpritePath);
+            var importer = AssetImporter.GetAtPath(FillSpritePath) as TextureImporter;
+            if (importer == null)
+                return null;
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.mipmapEnabled = false;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(FillSpritePath);
+        }
+
         static bool AlertAreaWired(SerializedObject so)
         {
             var root = so.FindProperty("alertRoot");
@@ -202,7 +378,7 @@ namespace WaterWar.Art.Editor
         }
 
         // Build the hierarchy and wire PlayerHud. Return false if any reference is missing.
-        static bool BuildHud(GameObject root, Sprite sprite, Sprite dotSprite, Font font)
+        static bool BuildHud(GameObject root, Sprite sprite, Sprite fillSprite, Sprite dotSprite, Font font)
         {
             var canvas = root.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -214,14 +390,15 @@ namespace WaterWar.Art.Editor
             var hud = root.AddComponent<PlayerHud>();
 
             // Bottom-left: wetness bar above the health bar.
-            CreateBar(root.transform, "HealthBar", "Can", sprite, font, HealthColor,
+            CreateBar(root.transform, "HealthBar", "Can", sprite, fillSprite, font, HealthColor,
                 new Vector2(0f, 0f), new Vector2(60f, 60f), new Vector2(520f, 44f), "0 / 0", out var healthFill, out var healthText);
-            CreateBar(root.transform, "WetnessBar", "Islaklık", sprite, font, PlayerHud.DefaultWetnessColor,
+            CreateBar(root.transform, "WetnessBar", "Islaklık", sprite, fillSprite, font, PlayerHud.DefaultWetnessColor,
                 new Vector2(0f, 0f), new Vector2(60f, 124f), new Vector2(520f, 30f), null, out var wetnessFill, out _);
             var marker = CreateMarker(wetnessFill.rectTransform, sprite);
+            var stageText = CreateStageText(wetnessFill.transform.parent, font);
 
             // Bottom-right: water bar.
-            CreateBar(root.transform, "WaterBar", "Su", sprite, font, WaterColor,
+            CreateBar(root.transform, "WaterBar", "Su", sprite, fillSprite, font, WaterColor,
                 new Vector2(1f, 0f), new Vector2(-60f, 60f), new Vector2(520f, 44f), "0 / 0", out var waterFill, out var waterText);
 
             CreateCrosshair(root.transform, dotSprite);
@@ -233,6 +410,7 @@ namespace WaterWar.Art.Editor
             ok &= Wire(so, "healthText", healthText);
             ok &= Wire(so, "wetnessFill", wetnessFill);
             ok &= Wire(so, "sickThresholdMarker", marker);
+            ok &= Wire(so, "stageText", stageText);
             ok &= Wire(so, "waterFill", waterFill);
             ok &= Wire(so, "waterText", waterText);
             ok &= Wire(so, "respawnRoot", respawnRoot);
@@ -262,7 +440,7 @@ namespace WaterWar.Art.Editor
         }
 
         // valueContent null means the bar has no value text.
-        static RectTransform CreateBar(Transform parent, string name, string label, Sprite sprite, Font font, Color fillColor,
+        static RectTransform CreateBar(Transform parent, string name, string label, Sprite sprite, Sprite fillSprite, Font font, Color fillColor,
             Vector2 anchor, Vector2 position, Vector2 size, string valueContent, out Image fill, out Text valueText)
         {
             var bar = CreateRect(name, parent);
@@ -273,7 +451,7 @@ namespace WaterWar.Art.Editor
 
             var fillRect = CreateRect("Fill", bar);
             Stretch(fillRect, 4f);
-            fill = AddImage(fillRect.gameObject, sprite, fillColor, Image.Type.Filled);
+            fill = AddImage(fillRect.gameObject, fillSprite, fillColor, Image.Type.Filled);
             fill.fillMethod = Image.FillMethod.Horizontal;
             fill.fillOrigin = 0;
             fill.fillAmount = 0f;
