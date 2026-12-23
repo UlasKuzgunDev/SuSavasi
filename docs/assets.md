@@ -87,9 +87,9 @@ Kurallar:
 - Basılı tutunca kesintisiz akış: ardışık mermilerin izleri birbirine değmelidir. Koşul `FX_WaterProjectile` iz süresi (TrailRenderer Time) × saniyedeki atış sayısı > 1; mermi hızından bağımsızdır. Şu an 0,2 sn × 8 atış = 1,6. G2'de atış hızı değişirse iz süresi de güncellenir.
 
 ## HUD (A3)
-HUD prefab'ı `Art/UI/HUD.prefab`, Unity'de `Tools/Art/Create HUD` menüsüyle oluşturulur (var olanı ezmez). Deneme sahnesi `Scenes/ArtHud` (`Tools/Art/Create HUD Test Scene`); içindeki `HudPreview` sahte değerleri oynatır, sadece editörde derlenir, sahne build listesine eklenmez. Yazılar şimdilik Unity'nin eski `Text` bileşeniyle; kendi fontumuz seçilince TextMeshPro'ya geçilir (tek yer: `HudCreator.CreateText`).
+HUD prefab'ı `Art/UI/HUD.prefab`, Unity'de `Tools/Art/Create HUD` menüsüyle oluşturulur (var olanı ezmez). Deneme sahnesi `Scenes/ArtHud` (`Tools/Art/Create HUD Test Scene`); içindeki `HudPreview` sahte değerleri oynatır, sadece editörde derlenir, sahne build listesine eklenmez. Deneme tuşları: 1 tek taş uyarısı, 2 beş uyarı birden, 3 sıradaki hastalık evresi (animasyonu durdurur), 4 animasyonu aç/kapat. Evreler `HealthSettings.Default` değerlerinden hesaplanır. Yazılar şimdilik Unity'nin eski `Text` bileşeniyle; kendi fontumuz seçilince TextMeshPro'ya geçilir (tek yer: `HudCreator.CreateText`).
 
-Yerleşim (Süleyman onayladı): sol altta can barı ve üstünde ıslaklık barı (hastalık eşiği çizgisiyle), sağ altta su barı ve "12 / 30", ortada nişangâh, ortada gizli yeniden doğma katmanı.
+Yerleşim (Süleyman onayladı): sol altta can barı ve üstünde ıslaklık barı (her hastalık evresi için bir eşik çizgisiyle; hastayken barın üstünde evre adı), sağ altta su barı ve "12 / 30", ortada nişangâh, ortada gizli yeniden doğma katmanı.
 
 Kullanım (`WaterWar.Client.Hud.PlayerHud`):
 
@@ -97,8 +97,8 @@ Kullanım (`WaterWar.Client.Hud.PlayerHud`):
 |---|---|
 | `SetHealth(float current, float max)` | Can değişince |
 | `SetWetness(float 0..1)` | Islaklık değişince |
-| `SetSickThreshold(float 0..1)` | Bir kez, ayar dosyasındaki hastalık eşiğiyle |
-| `SetSick(bool)` | Hastalık başlayınca / geçince; ıslaklık barının rengi değişir |
+| `SetStageThresholds(IReadOnlyList<float> 0..1)` | Bir kez, ayar dosyasındaki hasta evrelerin başlangıç ıslaklıklarıyla (`MinWetness / MaxWetness`, sağlıklı evre hariç) |
+| `SetSicknessStage(int evre, string ad)` | Evre değişince (0 = sağlıklı); barın rengi ve evre adı değişir. Evreye HUD değil çağıran karar verir (`HealthMath.StageIndex` / `StageName`) |
 | `SetWater(int current, int max)` | Hazne değişince (su tam sayı, karar #18) |
 | `ShowRespawnCountdown(float saniye)` / `ShowCannotRespawn()` / `HideRespawn()` | Ölünce, beklerken, doğunca; taş kırıksa "Yeniden doğamazsın" |
 | `ShowStoneBroken(string takımAdı, Color takımRengi)` | Bir takımın taşı kırılınca (her client'ta); ekranın ortasının biraz üstünde "<Takım> takımının taşı yok edildi" yazar |
@@ -108,6 +108,10 @@ Kurallar:
 - HUD değer göstermekten başka bir şey yapmaz; değerlere sunucu karar verir. Prefab boş başlar (barlar 0, yazılar "0 / 0"); oyuncu doğunca bütün değerler bir kez gönderilir, sonra değiştikçe.
 - Hatalı değerler (NaN, negatif, sonsuz, max ≤ 0) hata vermez, güvenli değere kırpılır.
 - Renkler ve boyutlar başlangıç değeridir; prefab'da Inspector'dan ayarlanır.
+- Hastalık evresi: sağlıklıyken açık mavi bar, yazı yok; Nezle sarı-yeşil, Grip turuncu, Zatürre kırmızı. Ad ıslaklık barının hemen üstünde, aynı renkte ve koyu dış çizgili yazılır (renk körü oyuncu adı okur). Evre ağırlaşınca ad 0,25 sn büyüyüp küçülür; hafifleyince, ilk değerde ve aynı evrede bu olmaz. Renkler `PlayerHud` Inspector'ında `Wetness Color`, `Sick Color` (ilk hasta evre) ve `Worse Stage Colors` (sonraki evreler; liste yetmezse sonuncusu), animasyon `Stage Pop Duration` / `Stage Pop Scale`, yazı boyutu `WetnessBar/StageName` nesnesindedir. Eşik çizgileri `SickThreshold` çizgisinin kopyalarıdır; görünümünü değiştirmek için onu düzenlemek yeter.
+- Var olan HUD prefab'ına `Tools/Art/Create HUD` yalnız eksik evre adını ekler.
+- Bar dolguları (can, ıslaklık, su) kenarlıksız düz beyaz `Art/UI/HudFill.png` sprite'ını kullanır (`Image Type: Filled`), böylece dolgu tam değerde dik bir kenarla biter; yuvarlak yerleşik sprite uçları sivriltiyordu. `Tools/Art/Create HUD` var olan prefab'da yalnız yerleşik (veya boş) dolgu sprite'ını bununla değiştirir; elle seçilmiş başka bir sprite'a dokunmaz.
+- Eşik çizgileri `SetStageThresholds` çağrılana kadar gizlidir.
 - Taş uyarısı: takım adı ve rengi çağıran koddan gelir. Yazı kalıbı `PlayerHud` Inspector'ında `Alert Format` alanındadır (varsayılan `{0} takımının taşı yok edildi`, `{0}` takım rengiyle yazılır). Uyarılar ekranın tam ortasının 120 px üstünde, 60 punto büyük yazıyla çıkar; en fazla 5 uyarı yukarı doğru dizilir (yeni olan en altta, nişangâha en yakın), her biri 4 sn görünür, son 0,5 sn solar; takım adı 24 karaktere kırpılır, `<` `>` temizlenir. Deneme sahnesinde 1: tek uyarı, 2: beş uyarı birden. Var olan HUD prefab'ına `Tools/Art/Create HUD` yalnız eksik uyarı alanını ekler; yerleşimi değiştirince `Tools/Art/Rebuild HUD Stone Alerts` yalnız `StoneAlerts` alt ağacını yeniler.
 
 ## Hortum (A5)

@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using UnityEngine;
 using UnityEngine.InputSystem;
+using WaterWar.Gameplay.Health;
 
 namespace WaterWar.Client.Hud
 {
@@ -25,10 +26,6 @@ namespace WaterWar.Client.Hud
 
         [Header("Wetness")]
         [SerializeField, Range(0f, 1f)] float wetness = 0.3f;
-        [SerializeField, Range(0f, 1f)] float sickThreshold = 0.7f;
-        [Tooltip("Açıksa ıslaklık eşiği geçince hasta olur.")]
-        [SerializeField] bool sickWhenAboveThreshold = true;
-        [SerializeField] bool forceSick;
 
         [Header("Water")]
         [SerializeField] int maxWater = 30;
@@ -51,6 +48,16 @@ namespace WaterWar.Client.Hud
 
         float countdown;
         RespawnMode lastMode;
+        HealthSettings settings;
+        float[] thresholds;
+
+        void Awake()
+        {
+            settings = HealthSettings.Default;
+            thresholds = new float[settings.Stages.Length - 1];
+            for (int i = 0; i < thresholds.Length; i++)
+                thresholds[i] = settings.Stages[i + 1].MinWetness / (float)settings.MaxWetness;
+        }
 
         void Update()
         {
@@ -74,6 +81,10 @@ namespace WaterWar.Client.Hud
             var kb = Keyboard.current;
             if (kb != null)
             {
+                if (kb.digit3Key.wasPressedThisFrame)
+                    StepStage();
+                if (kb.digit4Key.wasPressedThisFrame)
+                    animate = !animate;
                 if (kb.digit1Key.wasPressedThisFrame)
                     FireAlert(Random.Range(0, SampleNames.Length));
                 if (kb.digit2Key.wasPressedThisFrame)
@@ -82,9 +93,10 @@ namespace WaterWar.Client.Hud
             }
 
             hud.SetHealth(health, maxHealth);
-            hud.SetSickThreshold(sickThreshold);
+            hud.SetStageThresholds(thresholds);
             hud.SetWetness(wetness);
-            hud.SetSick(forceSick || (sickWhenAboveThreshold && wetness > sickThreshold));
+            var state = CurrentState();
+            hud.SetSicknessStage(HealthMath.StageIndex(state, settings), HealthMath.StageName(state, settings));
             hud.SetWater(water, maxWater);
 
             switch (respawnMode)
@@ -104,6 +116,19 @@ namespace WaterWar.Client.Hud
             }
         }
 
+        HealthState CurrentState()
+        {
+            return new HealthState { WetnessUnits = Mathf.RoundToInt(wetness * settings.MaxWetness * HealthSettings.TickRate) };
+        }
+
+        // Stop the animation and jump to the start of the next stage; wrap to healthy.
+        void StepStage()
+        {
+            animate = false;
+            int next = (HealthMath.StageIndex(CurrentState(), settings) + 1) % settings.Stages.Length;
+            wetness = settings.Stages[next].MinWetness / (float)settings.MaxWetness;
+        }
+
         void FireAlert(int index)
         {
             hud.ShowStoneBroken(SampleNames[index], SampleColors[index]);
@@ -111,9 +136,11 @@ namespace WaterWar.Client.Hud
 
         void OnGUI()
         {
-            GUI.Box(new Rect(10, 10, 330, 70), "HUD test");
+            GUI.Box(new Rect(10, 10, 330, 110), "HUD test");
             GUI.Label(new Rect(20, 34, 310, 22), "1: stone alert (random team)");
             GUI.Label(new Rect(20, 54, 310, 22), "2: five alerts at once");
+            GUI.Label(new Rect(20, 74, 310, 22), "3: next sickness stage");
+            GUI.Label(new Rect(20, 94, 310, 22), "4: toggle animation");
         }
     }
 }
