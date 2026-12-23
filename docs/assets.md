@@ -166,6 +166,33 @@ Kurallar:
 - AudioMixer henüz yok; ayarlar menüsünde ses düzeyi gerektiğinde eklenir.
 
 
+## Taş ve depo (A6)
+Modeller `ArtSource/Props/StoneDepot/build_stone_depot.py` ile üretilir (`Art/Props/Stone/Stone.fbx`, `Art/Props/Depot/Depot.fbx`). Harita sunucunun da yüklediği `World` sahnesinde durduğu için her obje iki ayrı prefab'dır:
+
+| Prefab | Nerede | İçinde ne var |
+|---|---|---|
+| `StoneColliders`, `DepotColliders` | `World` sahnesine konur (sunucu da yükler) | Sadece convex `MeshCollider`; script ve görsel yok |
+| `StoneVisual`, `DepotVisual` | Client'ta, collider prefab'ının altına `Attach` ile eklenir | Görsel, efekt, ses; collider yok |
+
+```csharp
+StoneVisual stone = StoneVisual.Attach(stonePrefab, stoneColliders.transform, teamColor);
+stone.SetHealth(healthNormalized);   // 0..1; her tick çağrılabilir
+
+DepotVisual depot = DepotVisual.Attach(depotPrefab, depotColliders.transform, teamColor);
+depot.SetFill(fillNormalized);       // 0..1
+depot.Pour();                        // doldurma süren her tick'te; son çağrıdan 0,15 sn sonra durur
+```
+
+- **Aşamalar:** 0,75'ten büyük sağlam; (0,50–0,75] ilk çatlak; (0,25–0,50] ikinci; (0–0,25] parçalı ve titrek; 0 kırık. Her aşamada parlaklık da düşer.
+- **Kırılma:** Sağlam gösterilen taş 0'a inince parçalar saçılır. İlk `SetHealth` değeri 0 ise (maça sonradan katılan) patlama oynamaz.
+- **Sadece sunucu değeri:** `SetHealth` yalnızca sunucudan gelen değerle çağrılır. Gerçek değer gelmeden varsayılan 1 gönderilirse, maça sonradan katılan oyuncu patlama görür.
+- **Ses ve uyarı:** `StoneVisual` ses çalmaz ve HUD uyarısı vermez. Canı 0 yapan olay aynı karede `SFX_StoneBreak` ve `PlayerHud.ShowStoneBroken` çağırır (karar #21).
+- **Collider grupları:** `StoneColliders/Intact` (kristal `Intact/Collider_Star`) ve `StoneColliders/Broken` (başta kapalı). Kırılınca `Intact` kapanır, `Broken` açılır. Bunu Ulaş N3'te, sunucudan gelen kırılma olayıyla sunucuda ve bütün client'larda birlikte yapacak. %25 aşamasında `Intact/Collider_BladeTip_1` de kapatılmalı (o bıçağın ucu kopuk).
+- **Doldurma sesi:** `Audio/SFX/SFX_Refill_01.wav` (henüz yok, depo sessiz çalışır). Dosyayı ekleyip **Tools → Art → Create SFX** çalıştır.
+- **Menüler:** **Tools → Art → Create Stone And Depot** (prefab ve materyaller; var olanı ezmez, baştan üretmek için önce sil) ve **Tools → Art → Create Stone Depot Test Scene** (`Scenes/ArtStoneDepot`, build listesine eklenmez).
+- **Test sahnesi tuşları (Play):** 1–5 taş seç, 0 hepsi; Yukarı/Aşağı can; B kır; R sıfırla; Sol/Sağ depo seviyesi; Boşluk (basılı) doldurma; V bloom; F yakın/uzak kamera.
+- **Bloom:** Sahneye özel iki volume (`ArtStoneDepot_BloomOn/Off`). Ortak volume profillerine dokunulmadı.
+
 ## Look-dev deneyi: HQ karakter
 Deney, oyunun asset'i değil. Kaynak: GPT Astra `SplashKid.glb` (`ArtSource/LookDev/CharacterHQ/`). Model `Art/LookDev/CharacterHQ/SplashKid.fbx`, dokular `Textures/`, materyaller ve prefab aynı klasörde. Mevcut karakterin (`Art/Characters/Player`) yerine geçmedi.
 
@@ -297,3 +324,5 @@ Repo public: buraya giren her asset dağıtılmış sayılır. Bir aracı kullan
 | HUD (`Art/UI/HUD.prefab`) | Unity, Editor script'i (`HudCreator.cs`); Unity'nin yerleşik UI sprite'ları ve `LegacyRuntime.ttf` fontu | Ücretsiz | Evet | Evet | Kendi üretimimiz; sprite ve font Unity ile gelir. |
 | Atış sesi (`Audio/SFX/SFX_Shot_01.wav`), ıslanma sesi (`SFX_WetHit_01.mp3`), taş kırılma sesi (`SFX_StoneBreak_01.mp3`, geçici, değişebilir); versiyonlar `SFX_Shot_02–04.wav`, `SFX_WetHit_02–04.wav` | ElevenLabs Sound Effects (yapay zeka üretimi); atış sesi ffmpeg ile `.wav`'a çevrildi, baştaki sessizlik kırpıldı. `_02–04` versiyonları `_01`'lerden ffmpeg ile türetildi (perde, EQ, hız; ses yüksekliği `_01`'e eşitlendi), aynı lisansa tabidir | Ücretli (Enes'in hesabı) | Evet (ücretli planda; Terms of Service §1(c)) | Belirsiz | ElevenCreative Terms Exhibit 4 §2 (09.10.2026): oyun içinde kullanım serbest; çıktıyı tek başına satmak, ses kütüphanesine koymak ve "isolated audio files or samples" olarak erişime açmak yasak. Public repoda ham dosya bu maddeye girebilir. Ekip riski kabul etti; yayından önce repo private yapılacak. Şartlar 2026-12-16'da okundu: https://elevenlabs.io/creative-terms |
 | Ses altyapısı (`RandomOneShot`, `SfxCreator.cs`, `SFX_StoneBreak.prefab`) | Unity, Editor script'i | Ücretsiz | Evet | Evet | Kendi üretimimiz. |
+| Taş ve depo modelleri (`Art/Props/Stone/Stone.fbx`, `Art/Props/Depot/Depot.fbx`) | Blender Python script'i (`ArtSource/Props/StoneDepot/build_stone_depot.py`), Claude ajanı yazdı | Ücretsiz (Blender) | Evet | Evet | Kendi üretimimiz; dış kaynak yok. |
+| Taş ve depo efektleri (shader'lar `StoneStar`, `StoneGlowSprite`; parçacıklar, materyaller, prefab'lar) | Unity, Editor script'leri (`StoneDepotCreator.cs`, `MaterialCreator.cs`) ve elle yazılan shader, Claude ajanı yazdı | Ücretsiz | Evet | Evet | Kendi üretimimiz; dış kaynak ve doku yok. |

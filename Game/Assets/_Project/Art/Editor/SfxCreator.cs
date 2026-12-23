@@ -19,6 +19,7 @@ namespace WaterWar.Art.Editor
         const string ShotPrefix = "SFX_Shot_";
         const string WetHitPrefix = "SFX_WetHit_";
         const string StoneBreakPrefix = ArtPaths.StoneBreakClipPrefix;
+        const string RefillPrefix = "SFX_Refill_";
 
         [MenuItem("Tools/Art/Create SFX")]
         public static void CreateSfx()
@@ -40,6 +41,8 @@ namespace WaterWar.Art.Editor
                 CreateStoneBreakPrefab();
             summary.Add(Setup(StoneBreakPrefabPath, stoneBreak, "StoneBreak", 2, 4f, 80f, 1f, force2D: true));
 
+            summary.Add(WireRefillClip());
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("Create SFX: " + string.Join("; ", summary));
@@ -47,6 +50,33 @@ namespace WaterWar.Art.Editor
             if (shot.Length + wetHit.Length + stoneBreak.Length == 0)
                 Debug.LogWarning($"Create SFX: no audio clips found in {ArtPaths.SfxFolder}. " +
                     $"Add files named {ShotPrefix}*, {WetHitPrefix}*, {StoneBreakPrefix}* and run the menu again.");
+        }
+
+        // Assign the refill loop to the depot visual. Change nothing while the clip or the prefab is missing.
+        public static string WireRefillClip()
+        {
+            var clips = FindClips(RefillPrefix);
+            if (clips.Length == 0)
+                return $"Refill: no {RefillPrefix}* clip";
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(StoneDepotCreator.DepotVisualPath) == null)
+                return "Refill: depot prefab missing (run Tools/Art/Create Stone And Depot)";
+
+            var root = PrefabUtility.LoadPrefabContents(StoneDepotCreator.DepotVisualPath);
+            try
+            {
+                var source = root.GetComponentInChildren<AudioSource>(true);
+                if (source == null)
+                    return "Refill: AudioSource missing on the depot prefab";
+                if (source.clip == clips[0])
+                    return "Refill: unchanged";
+                source.clip = clips[0];
+                PrefabUtility.SaveAsPrefabAsset(root, StoneDepotCreator.DepotVisualPath);
+                return $"Refill: {clips[0].name}";
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
         }
 
         static string Setup(string prefabPath, AudioClip[] clips, string label, int maxVoices, float minDistance, float maxDistance, float volume, bool force2D = false)
